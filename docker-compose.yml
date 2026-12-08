@@ -7,12 +7,14 @@ services:
     container_name: books
     restart: unless-stopped
     ports:
-      - "${APP_PORT:-3025}:3025"
+      # Bind explicitly to IPv4 to prevent Synology IPv6 iptables binding errors.
+      # If port 3025 is already used by another service on NAS, change 3025 to 3026 or 8085.
+      - "0.0.0.0:${APP_PORT:-3025}:3025"
     environment:
       NODE_ENV: production
       PORT: 3025
       BOOKS_DATA_DIR: /book
-      # Synology NAS user/group IDs (run `id` via SSH to verify; default DSM admin is 1026:100)
+      # Synology NAS user/group IDs (default DSM admin account is 1026:100)
       PUID: ${PUID:-1026}
       PGID: ${PGID:-100}
       TZ: ${TZ:-Europe/Moscow}
