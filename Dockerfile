@@ -1,23 +1,22 @@
-FROM node:22-alpine AS builder
+FROM node:22-bookworm-slim AS builder
 WORKDIR /app
 
+# Install dependencies using glibc to match native rolldown and tailwind oxide binaries
 COPY package*.json ./
-RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
+RUN if [ -f package-lock.json ]; then npm ci || npm install; else npm install; fi
 
 COPY . .
 RUN npm run build
 
-FROM node:22-alpine AS runner
+FROM node:22-bookworm-slim AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production \
     PORT=3025 \
     BOOKS_DATA_DIR=/book \
-    PUID=1000 \
-    PGID=1000 \
-    TZ=UTC
-
-RUN apk add --no-cache su-exec tzdata
+    PUID=1026 \
+    PGID=100 \
+    TZ=Europe/Moscow
 
 COPY --from=builder /app/package*.json ./
 COPY --from=builder /app/node_modules ./node_modules
@@ -29,7 +28,9 @@ COPY --from=builder /app/src/assets ./src/assets
 COPY --from=builder /app/src/types.ts ./src/types.ts
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
-RUN chmod +x /usr/local/bin/docker-entrypoint.sh && \
+# Normalize CRLF line endings, set executable permissions, and prepare directories
+RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh && \
+    chmod +x /usr/local/bin/docker-entrypoint.sh && \
     mkdir -p /book/files && \
     chmod -R a+rX /app
 

@@ -1,14 +1,14 @@
 #!/bin/sh
-set -eu
+set -e
 
 DATA_DIR="${BOOKS_DATA_DIR:-/book}"
-PUID="${PUID:-1000}"
-PGID="${PGID:-1000}"
+PUID="${PUID:-1026}"
+PGID="${PGID:-100}"
 
-# Ensure storage directories exist
+# Ensure data directory and files storage exist
 mkdir -p "${DATA_DIR}/files"
 
-# Configure timezone inside Alpine container if TZ is provided
+# Configure timezone in container if TZ is set
 if [ -n "${TZ:-}" ] && [ -f "/usr/share/zoneinfo/${TZ}" ]; then
   if [ "$(id -u)" -eq 0 ]; then
     ln -snf "/usr/share/zoneinfo/${TZ}" /etc/localtime
@@ -16,8 +16,8 @@ if [ -n "${TZ:-}" ] && [ -f "/usr/share/zoneinfo/${TZ}" ]; then
   fi
 fi
 
-# Persist a stable session secret on the mounted volume if SESSION_SECRET is not set,
-# so Synology restarts / NAS reboots do not log users out.
+# Persist a stable SESSION_SECRET in /book/.session_secret so user logins
+# are preserved across Synology container updates and NAS restarts
 if [ -z "${SESSION_SECRET:-}" ]; then
   SECRET_FILE="${DATA_DIR}/.session_secret"
   if [ -s "${SECRET_FILE}" ]; then
@@ -31,23 +31,20 @@ if [ -z "${SESSION_SECRET:-}" ]; then
   export SESSION_SECRET
 fi
 
-# Drop privileges to PUID:PGID when started as root (standard Synology NAS behavior)
+# Drop root privileges to Synology NAS user (PUID:PGID)
 if [ "$(id -u)" -eq 0 ]; then
-  if [ "${PUID}" = "0" ] && [ "${PGID}" = "0" ]; then
-    exec "$@"
-  fi
+  if [ "${PUID}" != "0" ] || [ "${PGID}" != "0" ]; then
+    # Adjust ownership only if user cannot write to mounted folder
+    if ! setpriv --reuid "${PUID}" --regid "${PGID}" --clear-groups test -w "${DATA_DIR}" 2>/dev/null || \
+       ! setpriv --reuid "${PUID}" --regid "${PGID}" --clear-groups test -w "${DATA_DIR}/files" 2>/dev/null; then
+      chown -R "${PUID}:${PGID}" "${DATA_DIR}" 2>/dev/null || true
+    elif [ -f "${DATA_DIR}/.session_secret" ]; then
+      chown "${PUID}:${PGID}" "${DATA_DIR}/.session_secret" 2>/dev/null || true
+    fi
 
-  # Only adjust ownership if the target UID:GID cannot write to the mounted Synology volume.
-  # Avoids slow recursive chown on large libraries and respects Synology ACL mounts.
-  if ! su-exec "${PUID}:${PGID}" test -w "${DATA_DIR}" 2>/dev/null || \
-     ! su-exec "${PUID}:${PGID}" test -w "${DATA_DIR}/files" 2>/dev/null; then
-    chown -R "${PUID}:${PGID}" "${DATA_DIR}" 2>/dev/null || true
-  elif [ -f "${DATA_DIR}/.session_secret" ]; then
-    chown "${PUID}:${PGID}" "${DATA_DIR}/.session_secret" 2>/dev/null || true
+    export HOME=/tmp
+    exec setpriv --reuid "${PUID}" --regid "${PGID}" --clear-groups "$@"
   fi
-
-  export HOME=/tmp
-  exec su-exec "${PUID}:${PGID}" "$@"
 fi
 
 export HOME="${HOME:-/tmp}"
