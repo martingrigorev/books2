@@ -34,16 +34,16 @@ fi
 # Drop root privileges to Synology NAS user (PUID:PGID)
 if [ "$(id -u)" -eq 0 ]; then
   if [ "${PUID}" != "0" ] || [ "${PGID}" != "0" ]; then
-    # Adjust ownership only if user cannot write to mounted folder
-    if ! setpriv --reuid "${PUID}" --regid "${PGID}" --clear-groups test -w "${DATA_DIR}" 2>/dev/null || \
-       ! setpriv --reuid "${PUID}" --regid "${PGID}" --clear-groups test -w "${DATA_DIR}/files" 2>/dev/null; then
-      chown -R "${PUID}:${PGID}" "${DATA_DIR}" 2>/dev/null || true
-    elif [ -f "${DATA_DIR}/.session_secret" ]; then
-      chown "${PUID}:${PGID}" "${DATA_DIR}/.session_secret" 2>/dev/null || true
-    fi
-
+    chown -R "${PUID}:${PGID}" "${DATA_DIR}" 2>/dev/null || true
     export HOME=/tmp
-    exec setpriv --reuid "${PUID}" --regid "${PGID}" --clear-groups "$@"
+
+    if command -v su-exec >/dev/null 2>&1; then
+      exec su-exec "${PUID}:${PGID}" "$@"
+    elif command -v setpriv >/dev/null 2>&1; then
+      exec setpriv --reuid "${PUID}" --regid "${PGID}" --clear-groups "$@"
+    else
+      exec "$@"
+    fi
   fi
 fi
 
