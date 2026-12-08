@@ -1,0 +1,8 @@
+{
+  "name": "Remix BookHeaven",
+  "description": "Fast, self-hosted e-book library server with OPDS v1 catalog, KOReader Sync, EPUB metadata editing, multi-profile reading progress, custom fonts, and a built-in Web Reader.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

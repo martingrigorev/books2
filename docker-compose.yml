@@ -1,0 +1,36 @@
+services:
+  books:
+    image: books-library:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: books
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-3025}:3025"
+    environment:
+      NODE_ENV: production
+      PORT: 3025
+      BOOKS_DATA_DIR: /book
+      # Synology NAS user/group IDs (run `id` via SSH to verify; default DSM admin is 1026:100)
+      PUID: ${PUID:-1026}
+      PGID: ${PGID:-100}
+      TZ: ${TZ:-Europe/Moscow}
+      # Leave empty to auto-generate and persist in /book/.session_secret
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      # Optional: set to lock admin password via env var instead of first-run web setup
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    volumes:
+      # Synology Container Manager Project path (e.g. /volume1/docker/books/book:/book)
+      - ${BOOKS_HOST_DIR:-./book}:/book
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3025/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

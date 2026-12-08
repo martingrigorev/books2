@@ -1,0 +1,15 @@
+node_modules
+dist
+book
+data
+.aistudio
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+bun.lock
+Dockerfile
+docker-compose*.yml
