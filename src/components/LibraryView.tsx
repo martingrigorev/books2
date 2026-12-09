@@ -112,10 +112,10 @@ export function LibraryView({
       }}
     >
       {isDragging && (
-        <div className="fixed inset-0 z-50 bg-neutral-900/20 dark:bg-black/40 backdrop-blur-xs border-2 border-dashed border-neutral-500 flex items-center justify-center pointer-events-none">
-          <div className="bg-white dark:bg-[#1E1E1E] border border-neutral-200 dark:border-neutral-700 rounded-xl px-8 py-6 shadow-lg flex items-center gap-3">
-            <Upload className="h-6 w-6 text-neutral-800 dark:text-neutral-200" />
-            <span className="text-base font-medium text-neutral-900 dark:text-neutral-100">
+        <div className="fixed inset-0 z-50 bg-neutral-900/20 coffee:bg-[#2A1B10]/20 dark:bg-black/40 backdrop-blur-xs border-2 border-dashed border-neutral-500 coffee:border-[#6F482C] flex items-center justify-center pointer-events-none">
+          <div className="bg-white coffee:bg-[#FBF7F0] dark:bg-[#1E1E1E] border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-700 rounded-xl px-8 py-6 shadow-lg flex items-center gap-3">
+            <Upload className="h-6 w-6 text-neutral-800 coffee:text-[#4A2F1D] dark:text-neutral-200" />
+            <span className="text-base font-medium text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100">
               {t.library.dropHere}
             </span>
           </div>
@@ -123,14 +123,14 @@ export function LibraryView({
       )}
 
       {filterBanner && (
-        <div className="flex items-center justify-between px-4 py-2.5 rounded-lg bg-white dark:bg-[#1E1E1E] border border-neutral-200 dark:border-neutral-800">
-          <span className="text-sm font-medium text-neutral-800 dark:text-neutral-200">
+        <div className="flex items-center justify-between px-4 py-2.5 rounded-lg bg-white coffee:bg-[#FBF7F0] dark:bg-[#1E1E1E] border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800">
+          <span className="text-sm font-medium text-neutral-800 coffee:text-[#2A1B10] dark:text-neutral-200">
             {filterBanner.label}
           </span>
           <button
             type="button"
             onClick={filterBanner.onClear}
-            className="text-xs font-medium text-neutral-700 dark:text-neutral-300 hover:underline whitespace-nowrap"
+            className="text-xs font-medium text-neutral-700 coffee:text-[#6F482C] dark:text-neutral-300 hover:underline whitespace-nowrap"
           >
             {t.library.filterAll}
           </button>
@@ -143,11 +143,11 @@ export function LibraryView({
           <div className="flex items-baseline justify-between">
             <h2
               id="continue-reading-heading"
-              className="font-display text-base sm:text-lg font-semibold text-neutral-900 dark:text-neutral-100"
+              className="font-display text-base sm:text-lg font-semibold text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100"
             >
               {t.library.continueReading}
             </h2>
-            <span className="text-xs text-neutral-500 dark:text-neutral-400 font-mono tabular-nums">
+            <span className="text-xs text-neutral-500 coffee:text-[#785B45] dark:text-neutral-400 font-mono tabular-nums">
               {continueReadingBooks.length}
             </span>
           </div>
@@ -156,12 +156,12 @@ export function LibraryView({
             {continueReadingBooks.slice(0, 3).map(({ book, prog }) => (
               <div
                 key={book.id}
-                className="group w-[78vw] max-w-[290px] shrink-0 md:w-auto md:max-w-none snap-start flex items-stretch gap-3 p-3 rounded-xl bg-white dark:bg-[#1E1E1E] border border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 shadow-xs transition-colors"
+                className="group w-[78vw] max-w-[290px] shrink-0 md:w-auto md:max-w-none snap-start flex items-stretch gap-3 p-3 rounded-xl bg-white coffee:bg-[#FBF7F0] dark:bg-[#1E1E1E] border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800 hover:border-neutral-300 coffee:hover:border-[#B99C7C] dark:hover:border-neutral-700 shadow-xs transition-colors"
               >
                 <button
                   type="button"
                   onClick={() => onReadBook(book)}
-                  className="w-16 sm:w-20 shrink-0 rounded-md overflow-hidden border border-neutral-200 dark:border-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500"
+                  className="w-16 sm:w-20 shrink-0 rounded-md overflow-hidden border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 coffee:focus-visible:ring-[#6F482C]"
                 >
                   <BookCover book={book} compact />
                 </button>
@@ -170,27 +170,27 @@ export function LibraryView({
                     <button
                       type="button"
                       onClick={() => onOpenBook(book)}
-                      className="text-left font-medium text-sm text-neutral-900 dark:text-neutral-100 hover:underline line-clamp-1"
+                      className="text-left font-medium text-sm text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100 hover:underline line-clamp-1"
                     >
                       {book.title}
                     </button>
-                    <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate mt-0.5">
+                    <p className="text-xs text-neutral-500 coffee:text-[#785B45] dark:text-neutral-400 truncate mt-0.5">
                       {book.author}
                     </p>
                   </div>
 
                   <div className="space-y-2 mt-2.5">
-                    <div className="flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400">
+                    <div className="flex items-center justify-between text-xs text-neutral-500 coffee:text-[#785B45] dark:text-neutral-400">
                       <span className="truncate">
                         {book.chapters[prog?.currentChapterIndex || 0]?.title || ''}
                       </span>
-                      <span className="font-mono tabular-nums font-medium text-neutral-800 dark:text-neutral-200 ml-2">
+                      <span className="font-mono tabular-nums font-medium text-neutral-800 coffee:text-[#4A2F1D] dark:text-neutral-200 ml-2">
                         {prog?.percentage || 0}%
                       </span>
                     </div>
-                    <div className="h-1.5 w-full rounded-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden">
+                    <div className="h-1.5 w-full rounded-full bg-neutral-100 coffee:bg-[#E7DCCB] dark:bg-neutral-800 overflow-hidden">
                       <div
-                        className="h-full bg-neutral-900 dark:bg-neutral-200 transition-all duration-200"
+                        className="h-full bg-neutral-900 coffee:bg-[#8C4A1F] dark:bg-neutral-200 transition-all duration-200"
                         style={{ width: `${prog?.percentage || 0}%` }}
                       />
                     </div>
@@ -198,7 +198,7 @@ export function LibraryView({
                       <button
                         type="button"
                         onClick={() => onReadBook(book)}
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-800 dark:text-neutral-200 hover:underline whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-800 coffee:text-[#4A2F1D] dark:text-neutral-200 hover:underline whitespace-nowrap"
                       >
                         <BookOpen className="h-3.5 w-3.5" />
                         {t.library.resume}
@@ -212,11 +212,11 @@ export function LibraryView({
         </section>
       )}
 
-      {/* Filter & View Toolbar (Desktop only; mobile remains pure book grid) */}
+      {/* Filter & View Toolbar */}
       <section className="space-y-4">
         <div className="hidden md:flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
           {!onlyReading ? (
-            <div className="flex items-center gap-1 p-1 bg-neutral-200/70 dark:bg-[#1E1E1E] border border-neutral-200 dark:border-neutral-800 rounded-lg overflow-x-auto max-w-full">
+            <div className="flex items-center gap-1 p-1 bg-neutral-200/70 coffee:bg-[#EFE6D8] dark:bg-[#1E1E1E] border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800 rounded-lg overflow-x-auto max-w-full">
               {(['all', 'reading', 'unread', 'finished'] as const).map((status) => {
                 const labelMap = {
                   all: t.library.filterAll,
@@ -232,8 +232,8 @@ export function LibraryView({
                     onClick={() => setStatusFilter(status)}
                     className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                       active
-                        ? 'bg-white dark:bg-[#2C2C2C] text-neutral-900 dark:text-neutral-100 shadow-xs'
-                        : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200'
+                        ? 'bg-white coffee:bg-[#FBF7F0] dark:bg-[#2C2C2C] text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100 shadow-xs'
+                        : 'text-neutral-600 coffee:text-[#785B45] dark:text-neutral-400 hover:text-neutral-900 coffee:hover:text-[#2A1B10] dark:hover:text-neutral-200'
                     }`}
                   >
                     {labelMap[status]}
@@ -242,7 +242,7 @@ export function LibraryView({
               })}
             </div>
           ) : (
-            <h2 className="font-display text-lg font-semibold text-neutral-900 dark:text-neutral-100">
+            <h2 className="font-display text-lg font-semibold text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100">
               {t.nav.reading}
             </h2>
           )}
@@ -252,7 +252,7 @@ export function LibraryView({
               aria-label="Format filter"
               value={formatFilter}
               onChange={(e) => setFormatFilter(e.target.value as 'all' | BookFormat)}
-              className="h-8 px-2.5 rounded-lg bg-white dark:bg-[#1E1E1E] border border-neutral-200 dark:border-neutral-800 text-xs font-medium text-neutral-700 dark:text-neutral-300 focus:outline-none focus:ring-2 focus:ring-neutral-500"
+              className="h-8 px-2.5 rounded-lg bg-white coffee:bg-[#FBF7F0] dark:bg-[#1E1E1E] border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800 text-xs font-medium text-neutral-700 coffee:text-[#4A2F1D] dark:text-neutral-300 focus:outline-none focus:ring-2 focus:ring-neutral-500 coffee:focus:ring-[#6F482C]"
             >
               <option value="all">{t.library.formatAll}</option>
               <option value="EPUB">EPUB</option>
@@ -261,13 +261,13 @@ export function LibraryView({
               <option value="PDF">PDF</option>
             </select>
 
-            <div className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-white dark:bg-[#1E1E1E] border border-neutral-200 dark:border-neutral-800">
-              <SlidersHorizontal className="h-3.5 w-3.5 text-neutral-400" />
+            <div className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-white coffee:bg-[#FBF7F0] dark:bg-[#1E1E1E] border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800">
+              <SlidersHorizontal className="h-3.5 w-3.5 text-neutral-400 coffee:text-[#866953]" />
               <select
                 aria-label="Sort books"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortKey)}
-                className="bg-transparent text-xs font-medium text-neutral-700 dark:text-neutral-300 focus:outline-none"
+                className="bg-transparent text-xs font-medium text-neutral-700 coffee:text-[#4A2F1D] dark:text-neutral-300 focus:outline-none"
               >
                 <option value="recent">{t.library.sortRecent}</option>
                 <option value="title">{t.library.sortTitle}</option>
@@ -276,15 +276,15 @@ export function LibraryView({
               </select>
             </div>
 
-            <div className="hidden sm:flex items-center p-0.5 rounded-lg bg-neutral-200/70 dark:bg-[#1E1E1E] border border-neutral-200 dark:border-neutral-800">
+            <div className="hidden sm:flex items-center p-0.5 rounded-lg bg-neutral-200/70 coffee:bg-[#EFE6D8] dark:bg-[#1E1E1E] border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800">
               <button
                 type="button"
                 onClick={() => setViewMode('grid')}
                 aria-label={t.library.gridView}
                 className={`p-1.5 rounded-md transition-colors ${
                   viewMode === 'grid'
-                    ? 'bg-white dark:bg-[#2C2C2C] text-neutral-900 dark:text-neutral-100 shadow-xs'
-                    : 'text-neutral-500 hover:text-neutral-800 dark:text-neutral-400'
+                    ? 'bg-white coffee:bg-[#FBF7F0] dark:bg-[#2C2C2C] text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100 shadow-xs'
+                    : 'text-neutral-500 coffee:text-[#785B45] hover:text-neutral-800 coffee:hover:text-[#2A1B10] dark:text-neutral-400'
                 }`}
               >
                 <LayoutGrid className="h-3.5 w-3.5" />
@@ -295,8 +295,8 @@ export function LibraryView({
                 aria-label={t.library.tableView}
                 className={`p-1.5 rounded-md transition-colors ${
                   viewMode === 'table'
-                    ? 'bg-white dark:bg-[#2C2C2C] text-neutral-900 dark:text-neutral-100 shadow-xs'
-                    : 'text-neutral-500 hover:text-neutral-800 dark:text-neutral-400'
+                    ? 'bg-white coffee:bg-[#FBF7F0] dark:bg-[#2C2C2C] text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100 shadow-xs'
+                    : 'text-neutral-500 coffee:text-[#785B45] hover:text-neutral-800 coffee:hover:text-[#2A1B10] dark:text-neutral-400'
                 }`}
               >
                 <List className="h-3.5 w-3.5" />
@@ -307,17 +307,17 @@ export function LibraryView({
 
         {/* Empty State */}
         {filteredBooks.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-neutral-300 dark:border-neutral-800 bg-white dark:bg-[#181818] py-16 px-6 text-center max-w-xl mx-auto">
-            <h3 className="font-display text-lg font-semibold text-neutral-900 dark:text-neutral-100">
+          <div className="rounded-xl border border-dashed border-neutral-300 coffee:border-[#CBB397] dark:border-neutral-800 bg-white coffee:bg-[#FBF7F0] dark:bg-[#181818] py-16 px-6 text-center max-w-xl mx-auto">
+            <h3 className="font-display text-lg font-semibold text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100">
               {t.library.emptyTitle}
             </h3>
-            <p className="mt-1.5 text-sm text-neutral-500 dark:text-neutral-400">
+            <p className="mt-1.5 text-sm text-neutral-500 coffee:text-[#785B45] dark:text-neutral-400">
               {t.library.emptyDesc}
             </p>
             <button
               type="button"
               onClick={onOpenUpload}
-              className="mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 dark:bg-neutral-100 dark:hover:bg-neutral-200 text-white dark:text-neutral-900 text-sm font-medium transition-colors"
+              className="mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 coffee:bg-[#4A2F1D] coffee:hover:bg-[#3A2415] dark:bg-neutral-100 dark:hover:bg-neutral-200 text-white coffee:text-[#FBF7F0] dark:text-neutral-900 text-sm font-medium transition-colors"
             >
               <Upload className="h-4 w-4" />
               {t.topbar.uploadBook}
@@ -330,11 +330,11 @@ export function LibraryView({
               const pct = prog?.percentage || 0;
               return (
                 <article key={book.id} className="group flex flex-col">
-                  <div className="relative rounded-lg overflow-hidden border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1E1E1E] transition-shadow duration-200 group-hover:shadow-md">
+                  <div className="relative rounded-lg overflow-hidden border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800 bg-white coffee:bg-[#FBF7F0] dark:bg-[#1E1E1E] transition-shadow duration-200 group-hover:shadow-md">
                     <button
                       type="button"
                       onClick={() => onReadBook(book)}
-                      className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500"
+                      className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 coffee:focus-visible:ring-[#6F482C]"
                     >
                       <BookCover book={book} />
                     </button>
@@ -343,14 +343,14 @@ export function LibraryView({
                       <button
                         type="button"
                         onClick={() => onReadBook(book)}
-                        className="pointer-events-auto px-2.5 py-1 rounded-md bg-white text-neutral-900 text-xs font-medium hover:bg-neutral-100 transition-colors whitespace-nowrap"
+                        className="pointer-events-auto px-2.5 py-1 rounded-md bg-white coffee:bg-[#FBF7F0] text-neutral-900 coffee:text-[#2A1B10] text-xs font-medium hover:bg-neutral-100 coffee:hover:bg-[#EFE6D8] transition-colors whitespace-nowrap"
                       >
                         {t.library.read}
                       </button>
                       <button
                         type="button"
                         onClick={() => onOpenBook(book)}
-                        className="pointer-events-auto px-2.5 py-1 rounded-md bg-black/75 text-white text-xs font-medium hover:bg-black transition-colors whitespace-nowrap"
+                        className="pointer-events-auto px-2.5 py-1 rounded-md bg-black/75 coffee:bg-[#2A1B10]/85 text-white coffee:text-[#FBF7F0] text-xs font-medium hover:bg-black coffee:hover:bg-[#2A1B10] transition-colors whitespace-nowrap"
                       >
                         {t.library.details}
                       </button>
@@ -359,7 +359,11 @@ export function LibraryView({
                     {pct > 0 && (
                       <div className="absolute inset-x-0 bottom-0 h-1 bg-black/30">
                         <div
-                          className={`h-full ${pct >= 100 ? 'bg-emerald-500' : 'bg-blue-500 dark:bg-neutral-200'}`}
+                          className={`h-full ${
+                            pct >= 100
+                              ? 'bg-emerald-500 coffee:bg-[#4D5A36]'
+                              : 'bg-blue-500 coffee:bg-[#8C4A1F] dark:bg-neutral-200'
+                          }`}
                           style={{ width: `${pct}%` }}
                         />
                       </div>
@@ -371,16 +375,16 @@ export function LibraryView({
                       <button
                         type="button"
                         onClick={() => onOpenBook(book)}
-                        className="block text-left text-sm font-medium text-neutral-900 dark:text-neutral-100 hover:underline line-clamp-1"
+                        className="block text-left text-sm font-medium text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100 hover:underline line-clamp-1"
                       >
                         {book.title}
                       </button>
                     </div>
-                    <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate">
+                    <p className="text-xs text-neutral-500 coffee:text-[#785B45] dark:text-neutral-400 truncate">
                       {book.author}
                       {book.series ? ` · ${book.series}${book.seriesIndex ? ` #${book.seriesIndex}` : ''}` : ''}
                     </p>
-                    <div className="flex items-center justify-between text-xs text-neutral-400 dark:text-neutral-500 font-mono tabular-nums">
+                    <div className="flex items-center justify-between text-xs text-neutral-400 coffee:text-[#866953] dark:text-neutral-500 font-mono tabular-nums">
                       <span>
                         {book.format} · {book.pageCount} {t.library.pages}
                         {pct > 0 ? ` · ${pct}%` : ''}
@@ -388,7 +392,7 @@ export function LibraryView({
                       <button
                         type="button"
                         onClick={() => onOpenBook(book)}
-                        className="sm:hidden text-[11px] font-sans font-medium text-neutral-600 dark:text-neutral-300 underline"
+                        className="sm:hidden text-[11px] font-sans font-medium text-neutral-600 coffee:text-[#5B402D] dark:text-neutral-300 underline"
                       >
                         {t.library.details}
                       </button>
@@ -399,69 +403,69 @@ export function LibraryView({
             })}
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1E1E1E]">
+          <div className="overflow-x-auto rounded-xl border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800 bg-white coffee:bg-[#FBF7F0] dark:bg-[#1E1E1E]">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-neutral-200 dark:border-neutral-800 text-xs font-medium text-neutral-500 dark:text-neutral-400">
+                <tr className="border-b border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800 bg-neutral-50/70 coffee:bg-[#EFE6D8] dark:bg-[#171717] text-xs font-medium text-neutral-500 coffee:text-[#785B45] dark:text-neutral-400">
                   <th className="py-2.5 px-4">{t.bookModal.title}</th>
                   <th className="py-2.5 px-3 hidden sm:table-cell">{t.bookModal.author}</th>
                   <th className="py-2.5 px-3 hidden md:table-cell">{t.bookModal.series}</th>
                   <th className="py-2.5 px-3 hidden sm:table-cell">{t.library.formatAll}</th>
-                  <th className="py-2.5 px-3 text-right hidden sm:table-cell">Size</th>
+                  <th className="py-2.5 px-3 text-right hidden sm:table-cell">{t.library.sizeCol}</th>
                   <th className="py-2.5 px-3 text-right">{t.library.sortProgress}</th>
-                  <th className="py-2.5 px-4 text-right">Actions</th>
+                  <th className="py-2.5 px-4 text-right">{t.library.actionsCol}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800 text-sm">
+              <tbody className="divide-y divide-neutral-100 coffee:divide-[#E8D8C6] dark:divide-neutral-800 text-sm">
                 {filteredBooks.map((book) => {
                   const prog = getBookProgress(progress, book.id, activeProfileId);
                   const pct = prog?.percentage || 0;
                   return (
                     <tr
                       key={book.id}
-                      className="hover:bg-neutral-50 dark:hover:bg-[#252525] transition-colors"
+                      className="hover:bg-neutral-50 coffee:hover:bg-[#F3ECE1] dark:hover:bg-[#252525] transition-colors"
                     >
                       <td className="py-2.5 px-4">
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-8 shrink-0 rounded overflow-hidden border border-neutral-200 dark:border-neutral-700">
+                          <div className="w-8 shrink-0 rounded overflow-hidden border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-700">
                             <BookCover book={book} compact />
                           </div>
                           <button
                             type="button"
                             onClick={() => onOpenBook(book)}
-                            className="font-medium text-neutral-900 dark:text-neutral-100 hover:underline truncate text-left"
+                            className="font-medium text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100 hover:underline truncate text-left"
                           >
                             {book.title}
                           </button>
                         </div>
                       </td>
-                      <td className="py-2.5 px-3 text-neutral-600 dark:text-neutral-400 hidden sm:table-cell truncate max-w-[180px]">
+                      <td className="py-2.5 px-3 text-neutral-600 coffee:text-[#5B402D] dark:text-neutral-400 hidden sm:table-cell truncate max-w-[180px]">
                         {book.author}
                       </td>
-                      <td className="py-2.5 px-3 text-neutral-500 dark:text-neutral-400 hidden md:table-cell">
+                      <td className="py-2.5 px-3 text-neutral-500 coffee:text-[#785B45] dark:text-neutral-400 hidden md:table-cell">
                         {book.series ? `${book.series}${book.seriesIndex ? ` #${book.seriesIndex}` : ''}` : '—'}
                       </td>
-                      <td className="py-2.5 px-3 font-mono tabular-nums text-xs text-neutral-500 dark:text-neutral-400 hidden sm:table-cell whitespace-nowrap">
+                      <td className="py-2.5 px-3 font-mono tabular-nums text-xs text-neutral-500 coffee:text-[#785B45] dark:text-neutral-400 hidden sm:table-cell whitespace-nowrap">
                         {book.format} · {book.pageCount} {t.library.pages}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-xs text-neutral-500 dark:text-neutral-400 hidden sm:table-cell">
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-xs text-neutral-500 coffee:text-[#785B45] dark:text-neutral-400 hidden sm:table-cell">
                         {formatBytes(book.fileSizeBytes)}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-xs text-neutral-700 dark:text-neutral-300">
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-xs text-neutral-700 coffee:text-[#4A2F1D] dark:text-neutral-300">
                         {pct}%
                       </td>
                       <td className="py-2.5 px-4 text-right whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => onReadBook(book)}
-                          className="text-xs font-medium text-neutral-900 dark:text-neutral-100 hover:underline mr-3"
+                          className="text-xs font-medium text-neutral-900 coffee:text-[#4A2F1D] dark:text-neutral-100 hover:underline mr-3"
                         >
                           {t.library.read}
                         </button>
                         <button
                           type="button"
                           onClick={() => onOpenBook(book)}
-                          className="text-xs font-medium text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100"
+                          className="text-xs font-medium text-neutral-500 coffee:text-[#785B45] dark:text-neutral-400 hover:text-neutral-900 coffee:hover:text-[#2A1B10] dark:hover:text-neutral-100"
                         >
                           {t.library.details}
                         </button>

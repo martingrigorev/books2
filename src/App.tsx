@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AuthGate } from './components/AuthGate.tsx';
 import { BookDetailModal } from './components/BookDetailModal.tsx';
 import { AuthorsView, CollectionsView, SeriesView } from './components/CatalogViews.tsx';
-import { IntegrationsView } from './components/IntegrationsView.tsx';
 import { LibraryView } from './components/LibraryView.tsx';
 import { ProfilesModal } from './components/ProfilesModal.tsx';
 import { SettingsView } from './components/SettingsView.tsx';
@@ -14,8 +13,10 @@ import { WebReader } from './components/WebReader.tsx';
 import type { LanguageCode } from './i18n.ts';
 import { translations } from './i18n.ts';
 import type {
+  AppTheme,
   AuthStatusResponse,
   Book,
+  BookChapter,
   Bookmark,
   Collection,
   LibrarySnapshot,
@@ -66,8 +67,10 @@ export default function App() {
     return localStorage.getItem('bookheaven_profile_id') || 'profile-alex';
   });
 
-  const [isDark, setIsDark] = useState<boolean>(() => {
-    return localStorage.getItem('bookheaven_theme') === 'dark';
+  const [theme, setTheme] = useState<AppTheme>(() => {
+    const saved = localStorage.getItem('bookheaven_theme');
+    if (saved === 'coffee' || saved === 'dark' || saved === 'light') return saved;
+    return 'light';
   });
 
   const [appFontId, setAppFontId] = useState<string>(() => {
@@ -85,6 +88,8 @@ export default function App() {
 
   const [selectedBookId, setSelectedBookId] = useState<string | null>(null);
   const [readingBookId, setReadingBookId] = useState<string | null>(null);
+  const [loadedBookChapters, setLoadedBookChapters] = useState<Record<string, BookChapter[]>>({});
+  const [loadingBookContent, setLoadingBookContent] = useState(false);
   const [uploadModalFiles, setUploadModalFiles] = useState<File[] | null>(null);
   const [uploadResetNonce, setUploadResetNonce] = useState(0);
   const [profilesModalOpen, setProfilesModalOpen] = useState(false);
@@ -173,10 +178,22 @@ export default function App() {
 
   useEffect(() => {
     const root = document.documentElement;
-    if (isDark) root.classList.add('dark');
-    else root.classList.remove('dark');
-    localStorage.setItem('bookheaven_theme', isDark ? 'dark' : 'light');
-  }, [isDark]);
+    root.classList.remove('dark', 'coffee');
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else if (theme === 'coffee') {
+      root.classList.add('coffee');
+    }
+    localStorage.setItem('bookheaven_theme', theme);
+  }, [theme]);
+
+  const handleCycleTheme = useCallback(() => {
+    setTheme((prev) => {
+      if (prev === 'light') return 'coffee';
+      if (prev === 'coffee') return 'dark';
+      return 'light';
+    });
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('bookheaven_profile_id', activeProfileId);
@@ -193,6 +210,51 @@ export default function App() {
     root.style.setProperty('--font-display', preset.display);
     localStorage.setItem('books_app_font', preset.id);
   }, [appFontId]);
+
+  // Lazy-fetch chapter text only when opening a book in WebReader
+  useEffect(() => {
+    if (!readingBookId || !snapshot) return;
+    const book = snapshot.books.find((b) => b.id === readingBookId);
+    if (!book) return;
+    if (book.format === 'PDF' && book.hasUploadedBinary) return;
+    if (book.chapters.some((c) => Boolean(c.content))) return;
+    if (loadedBookChapters[book.id]) return;
+
+    let cancelled = false;
+    setLoadingBookContent(true);
+    const headers: Record<string, string> = { 'X-Requested-With': 'BooksApp' };
+    if (authToken) headers.Authorization = `Bearer ${authToken}`;
+
+    fetch(`/api/books/${book.id}/content`, {
+      credentials: 'include',
+      headers,
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Failed to load book content');
+        const data = (await res.json()) as { chapters?: BookChapter[] };
+        if (!cancelled) {
+          setLoadedBookChapters((prev) => ({
+            ...prev,
+            [book.id]: data.chapters || book.chapters,
+          }));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLoadedBookChapters((prev) => ({
+            ...prev,
+            [book.id]: book.chapters,
+          }));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingBookContent(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [readingBookId, snapshot, loadedBookChapters, authToken]);
 
   const activeProfile = useMemo(() => {
     if (!snapshot) return null;
@@ -232,6 +294,25 @@ export default function App() {
     return snapshot.books.filter((b) => b.collectionIds.includes(libraryFilter.value.id));
   }, [snapshot, libraryFilter]);
 
+  const selectedBook = useMemo(() => {
+    if (!selectedBookId || !snapshot) return null;
+    return snapshot.books.find((b) => b.id === selectedBookId) || null;
+  }, [selectedBookId, snapshot]);
+
+  const readingBook = useMemo(() => {
+    if (!readingBookId || !snapshot) return null;
+    return snapshot.books.find((b) => b.id === readingBookId) || null;
+  }, [readingBookId, snapshot]);
+
+  const hydratedReadingBook = useMemo(() => {
+    if (!readingBook) return null;
+    const cached = loadedBookChapters[readingBook.id];
+    if (cached && cached.length > 0) {
+      return { ...readingBook, chapters: cached };
+    }
+    return readingBook;
+  }, [readingBook, loadedBookChapters]);
+
   const t = translations[lang];
   const sectionTitles: Record<NavSection, string> = {
     library: snapshot?.serverConfig.libraryTitle || t.brand,
@@ -239,7 +320,6 @@ export default function App() {
     authors: t.nav.authors,
     series: t.nav.series,
     collections: t.nav.collections,
-    integrations: t.nav.integrations,
     users: t.nav.users,
     settings: t.nav.settings,
   };
@@ -261,6 +341,7 @@ export default function App() {
       setSnapshot(null);
       setSelectedBookId(null);
       setReadingBookId(null);
+      setLoadedBookChapters({});
       setUploadModalFiles(null);
       setProfilesModalOpen(false);
       setActiveSection('library');
@@ -334,6 +415,11 @@ export default function App() {
       headers: authHeaders(),
     });
     if (!res.ok) return;
+    setLoadedBookChapters((prev) => {
+      const next = { ...prev };
+      delete next[bookId];
+      return next;
+    });
     setSnapshot((prev) =>
       prev
         ? {
@@ -497,8 +583,6 @@ export default function App() {
   const handleCreateProfile = async (payload: {
     name: string;
     avatarColor: string;
-    koreaderUsername: string;
-    koreaderPasswordHash: string;
     dailyGoalMinutes: number;
   }) => {
     const res = await fetch('/api/profiles', {
@@ -554,6 +638,7 @@ export default function App() {
     });
     if (!res.ok) return;
     const fresh = (await res.json()) as LibrarySnapshot;
+    setLoadedBookChapters({});
     setSnapshot(fresh);
     setActiveProfileId(fresh.profiles[0]?.id || 'profile-alex');
     setLibraryFilter(null);
@@ -572,10 +657,10 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-[#121212]">
+      <div className="min-h-screen flex items-center justify-center bg-neutral-50 coffee:bg-[#F3ECE1] dark:bg-[#121212]">
         <div className="space-y-3 text-center">
-          <div className="h-6 w-6 rounded-full border-2 border-neutral-900 dark:border-neutral-200 border-t-transparent animate-spin mx-auto" />
-          <div className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
+          <div className="h-6 w-6 rounded-full border-2 border-neutral-900 coffee:border-[#4A2F1D] dark:border-neutral-200 border-t-transparent animate-spin mx-auto" />
+          <div className="text-xs font-medium text-neutral-500 coffee:text-[#785B45] dark:text-neutral-400">
             {t.brand}
           </div>
         </div>
@@ -585,14 +670,16 @@ export default function App() {
 
   if (error || !authStatus) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6 bg-neutral-50 dark:bg-[#121212]">
-        <div className="max-w-md rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1E1E1E] p-6 text-center space-y-3">
-          <h1 className="font-display text-lg font-semibold">Unable to connect to {t.brand}</h1>
-          <p className="text-sm text-neutral-500">{error}</p>
+      <div className="min-h-screen flex items-center justify-center p-6 bg-neutral-50 coffee:bg-[#F3ECE1] dark:bg-[#121212]">
+        <div className="max-w-md rounded-xl border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800 bg-white coffee:bg-[#FBF7F0] dark:bg-[#1E1E1E] p-6 text-center space-y-3">
+          <h1 className="font-display text-lg font-semibold text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100">
+            Unable to connect to {t.brand}
+          </h1>
+          <p className="text-sm text-neutral-500 coffee:text-[#785B45]">{error}</p>
           <button
             type="button"
             onClick={() => void bootstrapAuthAndLibrary()}
-            className="px-4 py-2 rounded-lg bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 text-xs font-medium"
+            className="px-4 py-2 rounded-lg bg-neutral-900 coffee:bg-[#4A2F1D] dark:bg-neutral-100 text-white coffee:text-[#FBF7F0] dark:text-neutral-900 text-xs font-medium"
           >
             Retry
           </button>
@@ -638,21 +725,21 @@ export default function App() {
 
   if (!snapshot || !activeProfile) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-[#121212]">
-        <div className="h-6 w-6 rounded-full border-2 border-neutral-900 dark:border-neutral-200 border-t-transparent animate-spin" />
+      <div className="min-h-screen flex items-center justify-center bg-neutral-50 coffee:bg-[#F3ECE1] dark:bg-[#121212]">
+        <div className="h-6 w-6 rounded-full border-2 border-neutral-900 coffee:border-[#4A2F1D] dark:border-neutral-200 border-t-transparent animate-spin" />
       </div>
     );
   }
 
-  const selectedBook = selectedBookId
-    ? snapshot.books.find((b) => b.id === selectedBookId) || null
-    : null;
-  const readingBook = readingBookId
-    ? snapshot.books.find((b) => b.id === readingBookId) || null
-    : null;
+  const needsChapterHydration =
+    Boolean(readingBook) &&
+    loadingBookContent &&
+    !(readingBook?.format === 'PDF' && readingBook?.hasUploadedBinary) &&
+    !loadedBookChapters[readingBook!.id] &&
+    !readingBook!.chapters.some((c) => Boolean(c.content));
 
   return (
-    <div className="min-h-screen flex bg-neutral-50 dark:bg-[#121212] text-neutral-900 dark:text-neutral-100">
+    <div className="min-h-screen flex bg-neutral-50 coffee:bg-[#F3ECE1] dark:bg-[#121212] text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100">
       <Sidebar
         activeSection={activeSection}
         onSelectSection={(sec) => {
@@ -691,8 +778,8 @@ export default function App() {
             }
           }}
           onOpenUpload={() => setUploadModalFiles([])}
-          isDark={isDark}
-          onToggleTheme={() => setIsDark((d) => !d)}
+          theme={theme}
+          onToggleTheme={handleCycleTheme}
           onOpenMobileNav={() => setMobileNavOpen(true)}
           desktopPinned={desktopPinned}
           onOpenDesktopSlide={() => setDesktopSlideOpen((o) => !o)}
@@ -769,21 +856,11 @@ export default function App() {
             />
           )}
 
-          {activeSection === 'integrations' && (
-            <IntegrationsView
-              books={snapshot.books}
-              activeProfile={activeProfile}
-              serverConfig={snapshot.serverConfig}
-              syncEvents={snapshot.syncEvents}
-              onRefreshSnapshot={() => loadSnapshot(null)}
-              lang={lang}
-            />
-          )}
-
           {activeSection === 'users' && authUser.role === 'admin' && (
             <UsersView
               authToken={authToken}
               currentUser={authUser}
+              profiles={snapshot.profiles}
               onUserCreated={() => loadSnapshot(null)}
               lang={lang}
             />
@@ -795,8 +872,8 @@ export default function App() {
               progress={snapshot.progress}
               activeProfile={activeProfile}
               serverConfig={snapshot.serverConfig}
-              isDark={isDark}
-              onSetTheme={setIsDark}
+              theme={theme}
+              onSetTheme={setTheme}
               lang={lang}
               onSetLang={handleSelectLang}
               appFontId={appFontId}
@@ -831,10 +908,28 @@ export default function App() {
         />
       )}
 
-      {readingBook && (
+      {readingBook && needsChapterHydration && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-50/95 coffee:bg-[#F3ECE1]/95 dark:bg-[#121212]/95 backdrop-blur-xs">
+          <div className="space-y-3 text-center px-6">
+            <div className="h-7 w-7 rounded-full border-2 border-neutral-900 coffee:border-[#4A2F1D] dark:border-neutral-200 border-t-transparent animate-spin mx-auto" />
+            <div className="text-sm font-medium text-neutral-800 coffee:text-[#2A1B10] dark:text-neutral-200">
+              {t.reader.loadingBook}
+            </div>
+            <button
+              type="button"
+              onClick={() => setReadingBookId(null)}
+              className="px-3 py-1.5 rounded-lg border border-neutral-300 coffee:border-[#DECBB5] dark:border-neutral-700 text-xs font-medium text-neutral-600 coffee:text-[#5B402D] dark:text-neutral-300"
+            >
+              {t.upload.cancel}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {hydratedReadingBook && !needsChapterHydration && (
         <WebReader
-          book={readingBook}
-          progress={getBookProgress(snapshot.progress, readingBook.id, activeProfile.id)}
+          book={hydratedReadingBook}
+          progress={getBookProgress(snapshot.progress, hydratedReadingBook.id, activeProfile.id)}
           onSaveProgress={handleUpdateProgress}
           onExit={() => setReadingBookId(null)}
           lang={lang}

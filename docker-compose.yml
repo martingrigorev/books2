@@ -8,11 +8,11 @@ services:
     restart: unless-stopped
     ports:
       # Bind explicitly to IPv4 to prevent Synology IPv6 iptables binding errors.
-      # If port 3025 is already used by another service on NAS, change 3025 to 3026 or 8085.
-      - "0.0.0.0:${APP_PORT:-3025}:3025"
+      # If port 3026 is already used by another service on NAS, change APP_PORT to 3027 or 8085.
+      - "0.0.0.0:${APP_PORT:-3026}:3026"
     environment:
       NODE_ENV: production
-      PORT: 3025
+      PORT: 3026
       BOOKS_DATA_DIR: /book
       # Synology NAS user/group IDs (default DSM admin account is 1026:100)
       PUID: ${PUID:-1026}
@@ -26,7 +26,7 @@ services:
       # Synology Container Manager Project path (e.g. /volume1/docker/books/book:/book)
       - ${BOOKS_HOST_DIR:-./book}:/book
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3025/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3026/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 30s
       timeout: 5s
       retries: 3

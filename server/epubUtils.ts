@@ -236,7 +236,7 @@ export async function parseEpubBuffer(buffer: Buffer, filename: string): Promise
       title: title || 'Document Content',
       content:
         description ||
-        `${title} by ${author}. Imported into Books. Use the Web Reader or download the updated EPUB via OPDS.`,
+        `${title} by ${author}. Imported into Books.`,
     });
   }
 

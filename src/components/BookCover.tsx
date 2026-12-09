@@ -21,7 +21,7 @@ export function BookCover({ book, className = '', compact = false }: BookCoverPr
   if (showImage) {
     return (
       <div
-        className={`relative aspect-[3/4] w-full overflow-hidden bg-neutral-200 dark:bg-neutral-800 ${className}`}
+        className={`relative aspect-[3/4] w-full overflow-hidden bg-neutral-200 coffee:bg-[#E7DCCB] dark:bg-neutral-800 ${className}`}
       >
         <ProtectedImage
           src={book.coverUrl}

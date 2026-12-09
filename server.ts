@@ -7,6 +7,7 @@ import type {
   Collection,
   FontAsset,
   InternetMetadataResult,
+  LibrarySnapshot,
   Profile,
   ReadingProgress,
   ReadingStatus,
@@ -29,28 +30,54 @@ import { parseFb2Buffer, parseMobiBuffer, parsePdfBuffer } from './server/ebookP
 import { buildEpubBuffer, parseEpubBuffer } from './server/epubUtils.ts';
 import { cleanMetadataDescription, cleanSingleLineMetadata } from './server/textUtils.ts';
 import {
-  renderOpdsAcquisitionFeed,
-  renderOpdsNavigationList,
-  renderOpdsRootFeed,
-  renderOpenSearchXml,
-} from './server/opds.ts';
-import {
-  appendSyncEvent,
+  deleteBookChapters,
   deleteUploadedFile,
   getSnapshot,
   getStoragePaths,
+  loadBookChapters,
   readUploadedFile,
   resetSnapshot,
+  saveBookChapters,
   saveSnapshot,
   saveUploadedFile,
 } from './server/store.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 
-function getBaseUrl(req: express.Request): string {
-  const proto = req.headers['x-forwarded-proto'] || req.protocol || 'http';
-  const host = req.headers['x-forwarded-host'] || req.headers.host || `localhost:${PORT}`;
-  return `${proto}://${host}`;
+function getAdminUserIds(snapshot: LibrarySnapshot): Set<string> {
+  return new Set((snapshot.users || []).filter((u) => u.role === 'admin').map((u) => u.id));
+}
+
+function isSharedAdminItem(ownerUserId: string | undefined, adminIds: Set<string>): boolean {
+  return !ownerUserId || ownerUserId === 'shared' || adminIds.has(ownerUserId);
+}
+
+function canUserAccessBook(user: UserAccount, book: Book, snapshot: LibrarySnapshot): boolean {
+  if (book.ownerUserId === user.id) return true;
+  const adminIds = getAdminUserIds(snapshot);
+  if (user.role === 'admin') {
+    return isSharedAdminItem(book.ownerUserId, adminIds);
+  }
+  if (user.shareAdminLibrary === false) {
+    return false;
+  }
+  return isSharedAdminItem(book.ownerUserId, adminIds);
+}
+
+function canUserAccessCollection(
+  user: UserAccount,
+  col: Collection,
+  snapshot: LibrarySnapshot
+): boolean {
+  if (col.ownerUserId === user.id) return true;
+  const adminIds = getAdminUserIds(snapshot);
+  if (user.role === 'admin') {
+    return isSharedAdminItem(col.ownerUserId, adminIds);
+  }
+  if (user.shareAdminLibrary === false) {
+    return false;
+  }
+  return isSharedAdminItem(col.ownerUserId, adminIds);
 }
 
 function resolveBookCoverBuffer(book: Book): Buffer | undefined {
@@ -69,23 +96,39 @@ function resolveBookCoverBuffer(book: Book): Buffer | undefined {
   return undefined;
 }
 
-function sanitizePublicSnapshot() {
+function sanitizePublicSnapshot(authUser: UserAccount) {
   const snapshot = getSnapshot();
+  const visibleBooks = snapshot.books.filter((b) => canUserAccessBook(authUser, b, snapshot));
+  const visibleCollections = snapshot.collections.filter((c) =>
+    canUserAccessCollection(authUser, c, snapshot)
+  );
+  const visibleBookIds = new Set(visibleBooks.map((b) => b.id));
+
+  const visibleProfiles =
+    authUser.role === 'admin'
+      ? snapshot.profiles
+      : snapshot.profiles.filter((p) => p.id === authUser.profileId);
+
+  const visibleProfileIds = new Set(visibleProfiles.map((p) => p.id));
+
   return {
-    books: snapshot.books,
-    profiles: snapshot.profiles.map((p) => ({
+    books: visibleBooks,
+    profiles: visibleProfiles.map((p) => ({
       id: p.id,
       name: p.name,
       avatarColor: p.avatarColor,
-      koreaderUsername: p.koreaderUsername,
       createdAt: p.createdAt,
       dailyGoalMinutes: p.dailyGoalMinutes,
     })),
-    collections: snapshot.collections,
-    progress: snapshot.progress,
+    collections: visibleCollections,
+    progress: snapshot.progress.filter(
+      (pr) => visibleBookIds.has(pr.bookId) && visibleProfileIds.has(pr.profileId)
+    ),
     fonts: snapshot.fonts,
-    syncEvents: snapshot.syncEvents,
-    serverConfig: snapshot.serverConfig,
+    serverConfig: {
+      libraryTitle: snapshot.serverConfig.libraryTitle,
+      allowRegistration: Boolean(snapshot.serverConfig.allowRegistration),
+    },
   };
 }
 
@@ -110,7 +153,64 @@ async function startServer() {
       adminConfigured: Boolean(snapshot.adminConfigured || envOverride),
       envAdminOverride: envOverride,
       userCount: snapshot.users?.length || 1,
+      allowRegistration: Boolean(snapshot.serverConfig?.allowRegistration),
     });
+  });
+
+  // Self-service reader registration (starts with an isolated personal empty library)
+  app.post('/api/auth/register', (req, res) => {
+    const snapshot = getSnapshot();
+    if (!snapshot.serverConfig?.allowRegistration) {
+      res.status(403).json({ error: 'Public registration is disabled by administrator' });
+      return;
+    }
+    const { username, displayName, password } = req.body as {
+      username?: string;
+      displayName?: string;
+      password?: string;
+    };
+    if (!username?.trim() || !password || password.length < 6) {
+      res.status(400).json({ error: 'Username and password (min 6 chars) are required' });
+      return;
+    }
+    ensureAdminBootstrap(snapshot);
+    const cleanUsername = username.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+    if (!cleanUsername) {
+      res.status(400).json({ error: 'Invalid username format' });
+      return;
+    }
+    if (snapshot.users!.some((u) => u.username.toLowerCase() === cleanUsername)) {
+      res.status(409).json({ error: 'Username already exists' });
+      return;
+    }
+
+    const profileId = `profile-${Date.now()}`;
+    const newProfile: Profile = {
+      id: profileId,
+      name: (displayName || cleanUsername).trim(),
+      avatarColor: '#525252',
+      createdAt: new Date().toISOString(),
+      dailyGoalMinutes: 30,
+    };
+    snapshot.profiles.push(newProfile);
+
+    const created: UserAccount = {
+      id: `user-${Date.now()}`,
+      username: cleanUsername,
+      displayName: (displayName || cleanUsername).trim(),
+      role: 'user',
+      passwordHash: hashPassword(password),
+      mustChangePassword: false,
+      shareAdminLibrary: false,
+      profileId,
+      createdAt: new Date().toISOString(),
+    };
+
+    snapshot.users!.push(created);
+    saveSnapshot(snapshot);
+    const token = createSessionToken(created);
+    setSessionCookie(req, res, token);
+    res.status(201).json({ token, user: toPublicUser(created), profile: newProfile });
   });
 
   // One-time first-start admin password setup (locked once claimed or env override set)
@@ -137,6 +237,7 @@ async function startServer() {
 
     snapshot.users![adminIdx].passwordHash = hashPassword(password);
     snapshot.users![adminIdx].mustChangePassword = false;
+    snapshot.users![adminIdx].shareAdminLibrary = true;
     snapshot.adminConfigured = true;
     saveSnapshot(snapshot);
 
@@ -244,12 +345,24 @@ async function startServer() {
   });
 
   app.post('/api/users', requireAuth, requireAdminMiddleware, (req, res) => {
-    const { username, displayName, role, password, mustChangePassword } = req.body as {
+    const {
+      username,
+      displayName,
+      role,
+      password,
+      mustChangePassword,
+      shareAdminLibrary,
+      avatarColor,
+      profileId: existingProfileId,
+    } = req.body as {
       username?: string;
       displayName?: string;
       role?: UserRole;
       password?: string;
       mustChangePassword?: boolean;
+      shareAdminLibrary?: boolean;
+      avatarColor?: string;
+      profileId?: string;
     };
 
     if (!username?.trim() || !password || password.length < 6) {
@@ -269,32 +382,38 @@ async function startServer() {
       return;
     }
 
-    const profileId = `profile-${Date.now()}`;
-    const newProfile: Profile = {
-      id: profileId,
-      name: (displayName || cleanUsername).trim(),
-      avatarColor: '#525252',
-      koreaderUsername: cleanUsername,
-      koreaderPasswordHash: 'bookheaven',
-      createdAt: new Date().toISOString(),
-      dailyGoalMinutes: 30,
-    };
-    snapshot.profiles.push(newProfile);
+    let profileId = existingProfileId?.trim();
+    let profile = profileId ? snapshot.profiles.find((p) => p.id === profileId) : undefined;
+    if (!profile) {
+      const newProfileId = `profile-${Date.now()}`;
+      profile = {
+        id: newProfileId,
+        name: (displayName || cleanUsername).trim(),
+        avatarColor: avatarColor || '#2563EB',
+        createdAt: new Date().toISOString(),
+        dailyGoalMinutes: 30,
+      };
+      snapshot.profiles.push(profile);
+    }
+
+    const effectiveRole: UserRole = role === 'admin' ? 'admin' : 'user';
+    const effectiveShare = effectiveRole === 'admin' ? true : shareAdminLibrary !== false;
 
     const created: UserAccount = {
       id: `user-${Date.now()}`,
       username: cleanUsername,
       displayName: (displayName || cleanUsername).trim(),
-      role: role === 'admin' ? 'admin' : 'user',
+      role: effectiveRole,
       passwordHash: hashPassword(password),
       mustChangePassword: mustChangePassword !== undefined ? Boolean(mustChangePassword) : true,
-      profileId,
+      shareAdminLibrary: effectiveShare,
+      profileId: profile.id,
       createdAt: new Date().toISOString(),
     };
 
     snapshot.users!.push(created);
     saveSnapshot(snapshot);
-    res.status(201).json({ user: toPublicUser(created), profile: newProfile });
+    res.status(201).json({ user: toPublicUser(created), profile });
   });
 
   app.patch('/api/users/:id', requireAuth, requireAdminMiddleware, (req, res) => {
@@ -304,10 +423,12 @@ async function startServer() {
       res.status(404).json({ error: 'User not found' });
       return;
     }
-    const { role, mustChangePassword, displayName } = req.body as {
+    const { role, mustChangePassword, shareAdminLibrary, displayName, password } = req.body as {
       role?: UserRole;
       mustChangePassword?: boolean;
+      shareAdminLibrary?: boolean;
       displayName?: string;
+      password?: string;
     };
     const target = snapshot.users![idx];
     if (role && (role === 'admin' || role === 'user')) {
@@ -319,7 +440,17 @@ async function startServer() {
       target.role = role;
     }
     if (mustChangePassword !== undefined) target.mustChangePassword = Boolean(mustChangePassword);
-    if (displayName?.trim()) target.displayName = displayName.trim();
+    if (shareAdminLibrary !== undefined) {
+      target.shareAdminLibrary = target.role === 'admin' ? true : Boolean(shareAdminLibrary);
+    }
+    if (displayName?.trim()) {
+      target.displayName = displayName.trim();
+      const linkedProfile = snapshot.profiles.find((p) => p.id === target.profileId);
+      if (linkedProfile) linkedProfile.name = displayName.trim();
+    }
+    if (password && password.length >= 6) {
+      target.passwordHash = hashPassword(password);
+    }
     saveSnapshot(snapshot);
     res.json({ user: toPublicUser(target) });
   });
@@ -347,27 +478,25 @@ async function startServer() {
   });
 
   // =========================================================================
-  // Core Books API (Protected by 30-day session auth)
+  // Core Books API (Protected by 30-day session auth & user library scope)
   // =========================================================================
-  app.get('/api/snapshot', requireAuth, (_req, res) => {
-    res.json(sanitizePublicSnapshot());
+  app.get('/api/snapshot', requireAuth, (req, res) => {
+    const authUser = (req as express.Request & { authUser?: UserAccount }).authUser!;
+    res.json(sanitizePublicSnapshot(authUser));
   });
 
-  app.get('/api/v1/discovery', (req, res) => {
+  // Lazy chapter content endpoint so initial library load never transfers book text bodies
+  app.get('/api/books/:id/content', requireAuth, (req, res) => {
+    const authUser = (req as express.Request & { authUser?: UserAccount }).authUser!;
     const snapshot = getSnapshot();
-    res.json({
-      service: 'Books.Server',
-      version: '2.1-multi',
-      libraryTitle: snapshot.serverConfig.libraryTitle,
-      udpDiscoveryPort: snapshot.serverConfig.autoDiscoveryPort,
-      autoDiscoveryEnabled: snapshot.serverConfig.autoDiscoveryEnabled,
-      opdsEndpoint: `${getBaseUrl(req)}/opds/v1`,
-      koreaderSyncEndpoint: `${getBaseUrl(req)}`,
-      supportedFormats: ['EPUB', 'FB2', 'MOBI', 'PDF'],
-      bookCount: snapshot.books.length,
-      profileCount: snapshot.profiles.length,
-      fontCount: snapshot.fonts.length,
-    });
+    const book = snapshot.books.find((b) => b.id === req.params.id);
+    if (!book || !canUserAccessBook(authUser, book, snapshot)) {
+      res.status(404).json({ error: 'Book not found' });
+      return;
+    }
+    const chapters = loadBookChapters(book.id, book.chapters);
+    res.setHeader('Cache-Control', 'private, max-age=300');
+    res.json({ chapters });
   });
 
   app.get('/api/files/:filename', requireAuth, (req, res) => {
@@ -401,6 +530,7 @@ async function startServer() {
   // Upload EPUB, FB2, MOBI, or PDF
   app.post('/api/books/upload', requireAuth, async (req, res) => {
     try {
+      const authUser = (req as express.Request & { authUser?: UserAccount }).authUser!;
       const { filename, base64, title, author, description, series, seriesIndex, tags, collectionIds } =
         req.body as {
           filename: string;
@@ -457,6 +587,7 @@ async function startServer() {
           addedAt: now,
           updatedAt: now,
           documentHash: parsed.documentHash,
+          ownerUserId: authUser.id,
           hasUploadedBinary: true,
           storedFileExt: 'epub',
         };
@@ -492,6 +623,7 @@ async function startServer() {
           addedAt: now,
           updatedAt: now,
           documentHash: parsed.documentHash,
+          ownerUserId: authUser.id,
           hasUploadedBinary: true,
           storedFileExt: ext,
         };
@@ -526,6 +658,7 @@ async function startServer() {
           addedAt: now,
           updatedAt: now,
           documentHash: parsed.documentHash,
+          ownerUserId: authUser.id,
           hasUploadedBinary: true,
           storedFileExt: ext,
         };
@@ -552,6 +685,7 @@ async function startServer() {
           addedAt: now,
           updatedAt: now,
           documentHash: parsed.documentHash,
+          ownerUserId: authUser.id,
           hasUploadedBinary: true,
           storedFileExt: 'pdf',
         };
@@ -579,8 +713,12 @@ async function startServer() {
           addedAt: now,
           updatedAt: now,
           documentHash: hash,
+          ownerUserId: authUser.id,
         };
       }
+
+      // Persist heavy chapter text externally so main DB snapshot stays lightweight
+      book.chapters = saveBookChapters(book.id, book.chapters);
 
       const snapshot = getSnapshot();
       snapshot.books = [book, ...snapshot.books];
@@ -592,9 +730,10 @@ async function startServer() {
   });
 
   app.patch('/api/books/:id', requireAuth, (req, res) => {
+    const authUser = (req as express.Request & { authUser?: UserAccount }).authUser!;
     const snapshot = getSnapshot();
     const index = snapshot.books.findIndex((b) => b.id === req.params.id);
-    if (index === -1) {
+    if (index === -1 || !canUserAccessBook(authUser, snapshot.books[index], snapshot)) {
       res.status(404).json({ error: 'Book not found' });
       return;
     }
@@ -640,9 +779,10 @@ async function startServer() {
   });
 
   app.delete('/api/books/:id', requireAuth, (req, res) => {
+    const authUser = (req as express.Request & { authUser?: UserAccount }).authUser!;
     const snapshot = getSnapshot();
     const book = snapshot.books.find((b) => b.id === req.params.id);
-    if (!book) {
+    if (!book || !canUserAccessBook(authUser, book, snapshot)) {
       res.status(404).json({ error: 'Book not found' });
       return;
     }
@@ -651,6 +791,10 @@ async function startServer() {
         deleteUploadedFile(`${book.id}.${ext}`);
       });
     }
+    if (book.coverUrl?.startsWith('/api/files/')) {
+      deleteUploadedFile(book.coverUrl.replace('/api/files/', ''));
+    }
+    deleteBookChapters(book.id);
     snapshot.books = snapshot.books.filter((b) => b.id !== req.params.id);
     snapshot.progress = snapshot.progress.filter((p) => p.bookId !== req.params.id);
     saveSnapshot(snapshot);
@@ -659,9 +803,10 @@ async function startServer() {
 
   // Inline PDF viewer stream
   app.get('/api/books/:id/pdf', requireAuth, (req, res) => {
+    const authUser = (req as express.Request & { authUser?: UserAccount }).authUser!;
     const snapshot = getSnapshot();
     const book = snapshot.books.find((b) => b.id === req.params.id);
-    if (!book) {
+    if (!book || !canUserAccessBook(authUser, book, snapshot)) {
       res.status(404).json({ error: 'Book not found' });
       return;
     }
@@ -677,9 +822,10 @@ async function startServer() {
 
   // Download book (persists metadata in EPUB or serves native FB2/MOBI/PDF)
   app.get('/api/books/:id/download', requireAuth, async (req, res) => {
+    const authUser = (req as express.Request & { authUser?: UserAccount }).authUser!;
     const snapshot = getSnapshot();
     const book = snapshot.books.find((b) => b.id === req.params.id);
-    if (!book) {
+    if (!book || !canUserAccessBook(authUser, book, snapshot)) {
       res.status(404).json({ error: 'Book not found' });
       return;
     }
@@ -711,7 +857,11 @@ async function startServer() {
         ? readUploadedFile(`${book.id}.epub`) || undefined
         : undefined;
     const coverBuffer = resolveBookCoverBuffer(book);
-    const epubBuffer = await buildEpubBuffer(book, coverBuffer, existingEpub);
+    const hydratedBook: Book = {
+      ...book,
+      chapters: loadBookChapters(book.id, book.chapters),
+    };
+    const epubBuffer = await buildEpubBuffer(hydratedBook, coverBuffer, existingEpub);
 
     res.setHeader('Content-Type', 'application/epub+zip');
     res.setHeader('Content-Disposition', `attachment; filename="${safeFileTitle}.epub"`);
@@ -877,7 +1027,6 @@ async function startServer() {
     };
 
     try {
-      // Execute multi-strategy search across Open Library, Apple Books, and Google Books
       const [r1, r2, r3, r4] = await Promise.allSettled([
         fetchOpenLibrary(cleanQ),
         fetchAppleBooks(cleanQ),
@@ -922,9 +1071,10 @@ async function startServer() {
   });
 
   app.post('/api/books/:id/import-cover-url', requireAuth, async (req, res) => {
+    const authUser = (req as express.Request & { authUser?: UserAccount }).authUser!;
     const snapshot = getSnapshot();
     const index = snapshot.books.findIndex((b) => b.id === req.params.id);
-    if (index === -1) {
+    if (index === -1 || !canUserAccessBook(authUser, snapshot.books[index], snapshot)) {
       res.status(404).json({ error: 'Book not found' });
       return;
     }
@@ -988,6 +1138,7 @@ async function startServer() {
   // Reading Progress & Bookmarks
   // =========================================================================
   app.put('/api/progress', requireAuth, (req, res) => {
+    const authUser = (req as express.Request & { authUser?: UserAccount }).authUser!;
     const body = req.body as {
       bookId: string;
       profileId: string;
@@ -998,16 +1149,23 @@ async function startServer() {
       bookmarks?: ReadingProgress['bookmarks'];
     };
 
-    if (!body.bookId || !body.profileId) {
+    const targetProfileId = authUser.role === 'admin' ? body.profileId : authUser.profileId;
+    if (!body.bookId || !targetProfileId) {
       res.status(400).json({ error: 'bookId and profileId are required' });
       return;
     }
 
     const snapshot = getSnapshot();
+    const book = snapshot.books.find((b) => b.id === body.bookId);
+    if (!book || !canUserAccessBook(authUser, book, snapshot)) {
+      res.status(404).json({ error: 'Book not found' });
+      return;
+    }
+
     const pct = Math.max(0, Math.min(100, Math.round(body.percentage)));
     const now = new Date().toISOString();
     const idx = snapshot.progress.findIndex(
-      (p) => p.bookId === body.bookId && p.profileId === body.profileId
+      (p) => p.bookId === body.bookId && p.profileId === targetProfileId
     );
 
     const computedStatus: ReadingStatus =
@@ -1029,7 +1187,7 @@ async function startServer() {
     } else {
       snapshot.progress.push({
         bookId: body.bookId,
-        profileId: body.profileId,
+        profileId: targetProfileId,
         percentage: pct,
         status: computedStatus,
         currentChapterIndex: body.currentChapterIndex || 0,
@@ -1044,7 +1202,7 @@ async function startServer() {
     saveSnapshot(snapshot);
     res.json({
       progress: snapshot.progress.find(
-        (p) => p.bookId === body.bookId && p.profileId === body.profileId
+        (p) => p.bookId === body.bookId && p.profileId === targetProfileId
       ),
     });
   });
@@ -1053,22 +1211,24 @@ async function startServer() {
     const authUser = (req as express.Request & { authUser?: UserAccount }).authUser!;
     const { profileId } = req.body as { profileId?: string };
     const snapshot = getSnapshot();
-    const targetProfileId = (profileId || authUser.profileId || snapshot.profiles[0]?.id || '').trim();
+    const targetProfileId =
+      authUser.role === 'admin'
+        ? (profileId || authUser.profileId || snapshot.profiles[0]?.id || '').trim()
+        : authUser.profileId;
     if (!targetProfileId || !snapshot.profiles.some((p) => p.id === targetProfileId)) {
       res.status(400).json({ error: 'Valid profileId is required' });
       return;
     }
     snapshot.progress = snapshot.progress.filter((p) => p.profileId !== targetProfileId);
     saveSnapshot(snapshot);
-    res.json({ progress: snapshot.progress });
+    res.json({ progress: sanitizePublicSnapshot(authUser).progress });
   });
 
   // =========================================================================
   // Profiles
   // =========================================================================
-  app.post('/api/profiles', requireAuth, (req, res) => {
-    const { name, avatarColor, koreaderUsername, koreaderPasswordHash, dailyGoalMinutes } =
-      req.body as Partial<Profile>;
+  app.post('/api/profiles', requireAuth, requireAdminMiddleware, (req, res) => {
+    const { name, avatarColor, dailyGoalMinutes } = req.body as Partial<Profile>;
     if (!name?.trim()) {
       res.status(400).json({ error: 'Profile name is required' });
       return;
@@ -1078,8 +1238,6 @@ async function startServer() {
       id: `profile-${Date.now()}`,
       name: name.trim(),
       avatarColor: avatarColor || '#525252',
-      koreaderUsername: (koreaderUsername || name).trim().toLowerCase().replace(/\s+/g, ''),
-      koreaderPasswordHash: koreaderPasswordHash || 'bookheaven',
       createdAt: new Date().toISOString(),
       dailyGoalMinutes: dailyGoalMinutes || 30,
     };
@@ -1089,6 +1247,11 @@ async function startServer() {
   });
 
   app.patch('/api/profiles/:id', requireAuth, (req, res) => {
+    const authUser = (req as express.Request & { authUser?: UserAccount }).authUser!;
+    if (authUser.role !== 'admin' && req.params.id !== authUser.profileId) {
+      res.status(403).json({ error: 'Forbidden' });
+      return;
+    }
     const snapshot = getSnapshot();
     const idx = snapshot.profiles.findIndex((p) => p.id === req.params.id);
     if (idx === -1) {
@@ -1101,29 +1264,16 @@ async function startServer() {
       ...current,
       name: updates.name !== undefined && updates.name.trim() ? updates.name.trim() : current.name,
       avatarColor: updates.avatarColor !== undefined ? String(updates.avatarColor) : current.avatarColor,
-      koreaderUsername:
-        updates.koreaderUsername !== undefined && updates.koreaderUsername.trim()
-          ? updates.koreaderUsername.trim().toLowerCase().replace(/\s+/g, '')
-          : current.koreaderUsername,
       dailyGoalMinutes:
         updates.dailyGoalMinutes !== undefined
           ? Math.max(5, Math.min(600, Number(updates.dailyGoalMinutes) || current.dailyGoalMinutes))
           : current.dailyGoalMinutes,
     };
     saveSnapshot(snapshot);
-    res.json({
-      profile: {
-        id: snapshot.profiles[idx].id,
-        name: snapshot.profiles[idx].name,
-        avatarColor: snapshot.profiles[idx].avatarColor,
-        koreaderUsername: snapshot.profiles[idx].koreaderUsername,
-        createdAt: snapshot.profiles[idx].createdAt,
-        dailyGoalMinutes: snapshot.profiles[idx].dailyGoalMinutes,
-      },
-    });
+    res.json({ profile: snapshot.profiles[idx] });
   });
 
-  app.delete('/api/profiles/:id', requireAuth, (req, res) => {
+  app.delete('/api/profiles/:id', requireAuth, requireAdminMiddleware, (req, res) => {
     const snapshot = getSnapshot();
     if (snapshot.profiles.length <= 1) {
       res.status(400).json({ error: 'Cannot delete the last remaining profile' });
@@ -1150,6 +1300,7 @@ async function startServer() {
   }
 
   app.post('/api/collections', requireAuth, (req, res) => {
+    const authUser = (req as express.Request & { authUser?: UserAccount }).authUser!;
     const { name, description, coverBase64 } = req.body as Partial<Collection> & {
       coverBase64?: string;
     };
@@ -1174,6 +1325,7 @@ async function startServer() {
       name: name.trim(),
       description: description?.trim() || '',
       coverUrl,
+      ownerUserId: authUser.id,
       createdAt: new Date().toISOString(),
     };
     snapshot.collections.push(collection);
@@ -1182,9 +1334,10 @@ async function startServer() {
   });
 
   app.patch('/api/collections/:id', requireAuth, (req, res) => {
+    const authUser = (req as express.Request & { authUser?: UserAccount }).authUser!;
     const snapshot = getSnapshot();
     const idx = snapshot.collections.findIndex((c) => c.id === req.params.id);
-    if (idx === -1) {
+    if (idx === -1 || !canUserAccessCollection(authUser, snapshot.collections[idx], snapshot)) {
       res.status(404).json({ error: 'Collection not found' });
       return;
     }
@@ -1223,9 +1376,14 @@ async function startServer() {
   });
 
   app.delete('/api/collections/:id', requireAuth, (req, res) => {
+    const authUser = (req as express.Request & { authUser?: UserAccount }).authUser!;
     const snapshot = getSnapshot();
     const existing = snapshot.collections.find((c) => c.id === req.params.id);
-    if (existing?.coverUrl?.startsWith('/api/files/')) {
+    if (!existing || !canUserAccessCollection(authUser, existing, snapshot)) {
+      res.status(404).json({ error: 'Collection not found' });
+      return;
+    }
+    if (existing.coverUrl?.startsWith('/api/files/')) {
       deleteUploadedFile(existing.coverUrl.replace('/api/files/', ''));
     }
     snapshot.collections = snapshot.collections.filter((c) => c.id !== req.params.id);
@@ -1328,323 +1486,17 @@ async function startServer() {
         body.libraryTitle !== undefined && String(body.libraryTitle).trim()
           ? String(body.libraryTitle).trim()
           : cur.libraryTitle,
-      autoDiscoveryPort:
-        body.autoDiscoveryPort !== undefined
-          ? Math.max(1024, Math.min(65535, Number(body.autoDiscoveryPort) || cur.autoDiscoveryPort))
-          : cur.autoDiscoveryPort,
-      autoDiscoveryEnabled:
-        body.autoDiscoveryEnabled !== undefined ? Boolean(body.autoDiscoveryEnabled) : cur.autoDiscoveryEnabled,
-      opdsEnabled: body.opdsEnabled !== undefined ? Boolean(body.opdsEnabled) : cur.opdsEnabled,
-      koreaderSyncEnabled:
-        body.koreaderSyncEnabled !== undefined ? Boolean(body.koreaderSyncEnabled) : cur.koreaderSyncEnabled,
-      opdsPageSize:
-        body.opdsPageSize !== undefined
-          ? Math.max(5, Math.min(200, Number(body.opdsPageSize) || cur.opdsPageSize))
-          : cur.opdsPageSize,
+      allowRegistration:
+        body.allowRegistration !== undefined ? Boolean(body.allowRegistration) : Boolean(cur.allowRegistration),
     };
     saveSnapshot(snapshot);
     res.json({ serverConfig: snapshot.serverConfig });
   });
 
-  app.post('/api/library/reset', requireAuth, requireAdminMiddleware, (_req, res) => {
+  app.post('/api/library/reset', requireAuth, requireAdminMiddleware, (req, res) => {
+    const authUser = (req as express.Request & { authUser?: UserAccount }).authUser!;
     resetSnapshot();
-    res.json(sanitizePublicSnapshot());
-  });
-
-  // =========================================================================
-  // Real OPDS v1.2 Atom XML Catalog (/opds/v1/*)
-  // =========================================================================
-  app.get('/opds/v1', (req, res) => {
-    const snapshot = getSnapshot();
-    res.setHeader('Content-Type', 'application/atom+xml;profile=opds-catalog;kind=navigation; charset=utf-8');
-    res.send(renderOpdsRootFeed(snapshot, getBaseUrl(req)));
-  });
-
-  app.get('/opds/v1/opensearch.xml', (req, res) => {
-    const snapshot = getSnapshot();
-    res.setHeader('Content-Type', 'application/opensearchdescription+xml; charset=utf-8');
-    res.send(renderOpenSearchXml(snapshot.serverConfig.libraryTitle, getBaseUrl(req)));
-  });
-
-  app.get('/opds/v1/books', (req, res) => {
-    const snapshot = getSnapshot();
-    const sorted = [...snapshot.books].sort((a, b) => a.title.localeCompare(b.title));
-    res.setHeader('Content-Type', 'application/atom+xml;profile=opds-catalog;kind=acquisition; charset=utf-8');
-    res.send(renderOpdsAcquisitionFeed('All Books', '/opds/v1/books', sorted, getBaseUrl(req)));
-  });
-
-  app.get('/opds/v1/recent', (req, res) => {
-    const snapshot = getSnapshot();
-    const sorted = [...snapshot.books].sort((a, b) => b.addedAt.localeCompare(a.addedAt));
-    res.setHeader('Content-Type', 'application/atom+xml;profile=opds-catalog;kind=acquisition; charset=utf-8');
-    res.send(renderOpdsAcquisitionFeed('Recently Added', '/opds/v1/recent', sorted, getBaseUrl(req)));
-  });
-
-  app.get('/opds/v1/authors', (req, res) => {
-    const snapshot = getSnapshot();
-    const counts = new Map<string, number>();
-    for (const book of snapshot.books) {
-      counts.set(book.author, (counts.get(book.author) || 0) + 1);
-    }
-    const items = Array.from(counts.entries())
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([author, count]) => ({
-        id: `author-${author}`,
-        title: author,
-        subtitle: `${count} ${count === 1 ? 'book' : 'books'}`,
-        href: `/opds/v1/authors/${encodeURIComponent(author)}`,
-        kind: 'acquisition' as const,
-      }));
-    res.setHeader('Content-Type', 'application/atom+xml;profile=opds-catalog;kind=navigation; charset=utf-8');
-    res.send(renderOpdsNavigationList('Authors', '/opds/v1/authors', items, getBaseUrl(req)));
-  });
-
-  app.get('/opds/v1/authors/:name', (req, res) => {
-    const snapshot = getSnapshot();
-    const authorName = decodeURIComponent(req.params.name);
-    const books = snapshot.books.filter((b) => b.author.toLowerCase() === authorName.toLowerCase());
-    res.setHeader('Content-Type', 'application/atom+xml;profile=opds-catalog;kind=acquisition; charset=utf-8');
-    res.send(
-      renderOpdsAcquisitionFeed(
-        `Author: ${authorName}`,
-        `/opds/v1/authors/${encodeURIComponent(authorName)}`,
-        books,
-        getBaseUrl(req)
-      )
-    );
-  });
-
-  app.get('/opds/v1/series', (req, res) => {
-    const snapshot = getSnapshot();
-    const counts = new Map<string, number>();
-    for (const book of snapshot.books) {
-      if (book.series) counts.set(book.series, (counts.get(book.series) || 0) + 1);
-    }
-    const items = Array.from(counts.entries())
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([series, count]) => ({
-        id: `series-${series}`,
-        title: series,
-        subtitle: `${count} ${count === 1 ? 'volume' : 'volumes'}`,
-        href: `/opds/v1/series/${encodeURIComponent(series)}`,
-        kind: 'acquisition' as const,
-      }));
-    res.setHeader('Content-Type', 'application/atom+xml;profile=opds-catalog;kind=navigation; charset=utf-8');
-    res.send(renderOpdsNavigationList('Series', '/opds/v1/series', items, getBaseUrl(req)));
-  });
-
-  app.get('/opds/v1/series/:name', (req, res) => {
-    const snapshot = getSnapshot();
-    const seriesName = decodeURIComponent(req.params.name);
-    const books = snapshot.books
-      .filter((b) => b.series?.toLowerCase() === seriesName.toLowerCase())
-      .sort((a, b) => (a.seriesIndex || 0) - (b.seriesIndex || 0));
-    res.setHeader('Content-Type', 'application/atom+xml;profile=opds-catalog;kind=acquisition; charset=utf-8');
-    res.send(
-      renderOpdsAcquisitionFeed(
-        `Series: ${seriesName}`,
-        `/opds/v1/series/${encodeURIComponent(seriesName)}`,
-        books,
-        getBaseUrl(req)
-      )
-    );
-  });
-
-  app.get('/opds/v1/collections', (req, res) => {
-    const snapshot = getSnapshot();
-    const items = snapshot.collections.map((col) => {
-      const count = snapshot.books.filter((b) => b.collectionIds.includes(col.id)).length;
-      return {
-        id: col.id,
-        title: col.name,
-        subtitle: `${count} ${count === 1 ? 'book' : 'books'} — ${col.description}`,
-        href: `/opds/v1/collections/${col.id}`,
-        kind: 'acquisition' as const,
-      };
-    });
-    res.setHeader('Content-Type', 'application/atom+xml;profile=opds-catalog;kind=navigation; charset=utf-8');
-    res.send(renderOpdsNavigationList('Collections', '/opds/v1/collections', items, getBaseUrl(req)));
-  });
-
-  app.get('/opds/v1/collections/:id', (req, res) => {
-    const snapshot = getSnapshot();
-    const col = snapshot.collections.find((c) => c.id === req.params.id);
-    const books = snapshot.books.filter((b) => b.collectionIds.includes(req.params.id));
-    res.setHeader('Content-Type', 'application/atom+xml;profile=opds-catalog;kind=acquisition; charset=utf-8');
-    res.send(
-      renderOpdsAcquisitionFeed(
-        col ? col.name : 'Collection',
-        `/opds/v1/collections/${req.params.id}`,
-        books,
-        getBaseUrl(req)
-      )
-    );
-  });
-
-  app.get('/opds/v1/search', (req, res) => {
-    const q = String(req.query.q || '').trim().toLowerCase();
-    const snapshot = getSnapshot();
-    const matches = snapshot.books.filter(
-      (b) =>
-        b.title.toLowerCase().includes(q) ||
-        b.author.toLowerCase().includes(q) ||
-        (b.series && b.series.toLowerCase().includes(q)) ||
-        b.tags.some((t) => t.toLowerCase().includes(q))
-    );
-    res.setHeader('Content-Type', 'application/atom+xml;profile=opds-catalog;kind=acquisition; charset=utf-8');
-    res.send(
-      renderOpdsAcquisitionFeed(
-        `Search: ${q}`,
-        `/opds/v1/search?q=${encodeURIComponent(q)}`,
-        matches,
-        getBaseUrl(req)
-      )
-    );
-  });
-
-  // =========================================================================
-  // KOReader Sync Protocol Endpoints (/users/*, /syncs/*)
-  // =========================================================================
-  function resolveKoreaderProfile(req: express.Request): Profile | undefined {
-    const snapshot = getSnapshot();
-    const usernameHeader = String(req.headers['x-auth-user'] || req.query.username || '').trim().toLowerCase();
-    if (!usernameHeader) return snapshot.profiles[0];
-    return snapshot.profiles.find(
-      (p) => p.koreaderUsername.toLowerCase() === usernameHeader || p.name.toLowerCase() === usernameHeader
-    );
-  }
-
-  app.post('/users/create', (req, res) => {
-    const { username, password } = req.body as { username?: string; password?: string };
-    if (!username?.trim()) {
-      res.status(400).json({ message: 'Invalid username' });
-      return;
-    }
-    const snapshot = getSnapshot();
-    const existing = snapshot.profiles.find(
-      (p) => p.koreaderUsername.toLowerCase() === username.trim().toLowerCase()
-    );
-    if (existing) {
-      res.status(201).json({ username: existing.koreaderUsername });
-      return;
-    }
-    const created: Profile = {
-      id: `profile-${Date.now()}`,
-      name: username.trim(),
-      avatarColor: '#525252',
-      koreaderUsername: username.trim().toLowerCase(),
-      koreaderPasswordHash: password ? hashPassword(password) : '',
-      createdAt: new Date().toISOString(),
-      dailyGoalMinutes: 30,
-    };
-    snapshot.profiles.push(created);
-    saveSnapshot(snapshot);
-    res.status(201).json({ username: created.koreaderUsername });
-  });
-
-  app.get('/users/auth', (req, res) => {
-    const profile = resolveKoreaderProfile(req);
-    if (!profile) {
-      res.status(401).json({ message: 'Unauthorized' });
-      return;
-    }
-    res.json({ authorized: 'OK', username: profile.koreaderUsername });
-  });
-
-  app.put('/syncs/progress', (req, res) => {
-    const profile = resolveKoreaderProfile(req);
-    if (!profile) {
-      res.status(401).json({ message: 'Unauthorized' });
-      return;
-    }
-    const { document, progress, percentage, device } = req.body as {
-      document: string;
-      progress: string;
-      percentage: number;
-      device?: string;
-    };
-    const snapshot = getSnapshot();
-    const book = snapshot.books.find((b) => b.documentHash === document || b.id === document);
-    if (!book) {
-      res.status(404).json({ message: 'Document not found in Books library' });
-      return;
-    }
-
-    const pct = Math.max(0, Math.min(100, Math.round(percentage <= 1 ? percentage * 100 : percentage)));
-    const now = new Date().toISOString();
-    const idx = snapshot.progress.findIndex((p) => p.bookId === book.id && p.profileId === profile.id);
-    const status: ReadingStatus = pct >= 100 ? 'finished' : pct > 0 ? 'reading' : 'unread';
-
-    if (idx >= 0) {
-      snapshot.progress[idx] = {
-        ...snapshot.progress[idx],
-        percentage: pct,
-        status,
-        koreaderProgress: progress,
-        lastReadAt: now,
-        finishedAt: status === 'finished' ? snapshot.progress[idx].finishedAt || now : undefined,
-      };
-    } else {
-      snapshot.progress.push({
-        bookId: book.id,
-        profileId: profile.id,
-        percentage: pct,
-        status,
-        currentChapterIndex: 0,
-        elapsedSeconds: 0,
-        startedAt: now,
-        lastReadAt: now,
-        koreaderProgress: progress,
-        bookmarks: [],
-      });
-    }
-
-    appendSyncEvent(snapshot, {
-      source: 'koreader',
-      profileName: profile.name,
-      bookTitle: book.title,
-      documentHash: book.documentHash,
-      percentage: pct,
-      action: `PUT /syncs/progress${device ? ` (${device})` : ''}`,
-    });
-    saveSnapshot(snapshot);
-    res.json({ document: book.documentHash, timestamp: Math.floor(Date.now() / 1000) });
-  });
-
-  app.get('/syncs/progress/:document', (req, res) => {
-    const profile = resolveKoreaderProfile(req);
-    if (!profile) {
-      res.status(401).json({ message: 'Unauthorized' });
-      return;
-    }
-    const snapshot = getSnapshot();
-    const book = snapshot.books.find(
-      (b) => b.documentHash === req.params.document || b.id === req.params.document
-    );
-    if (!book) {
-      res.status(404).json({ message: 'Document not found' });
-      return;
-    }
-    const prog = snapshot.progress.find((p) => p.bookId === book.id && p.profileId === profile.id);
-    if (!prog) {
-      res.json({
-        document: book.documentHash,
-        progress: '/body/DocFragment[1]/body/p[1].0',
-        percentage: 0,
-        device: 'Books.Server',
-        timestamp: Math.floor(Date.now() / 1000),
-      });
-      return;
-    }
-    res.json({
-      document: book.documentHash,
-      progress: prog.koreaderProgress || `/body/DocFragment[${prog.currentChapterIndex + 1}]/body/p[1].0`,
-      percentage: prog.percentage / 100,
-      device: 'Books.Server',
-      timestamp: prog.lastReadAt
-        ? Math.floor(new Date(prog.lastReadAt).getTime() / 1000)
-        : Math.floor(Date.now() / 1000),
-    });
+    res.json(sanitizePublicSnapshot(authUser));
   });
 
   if (process.env.NODE_ENV !== 'production') {
@@ -1656,9 +1508,19 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distDir));
-    app.use('/src/assets', express.static(path.resolve(process.cwd(), 'src/assets')));
+    app.use('/assets', express.static(path.join(distDir, 'assets'), { maxAge: '30d', immutable: true }));
+    app.use(
+      express.static(distDir, {
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('index.html') || filePath.endsWith('sw.js')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          }
+        },
+      })
+    );
+    app.use('/src/assets', express.static(path.resolve(process.cwd(), 'src/assets'), { maxAge: '7d' }));
     app.get('*', (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }

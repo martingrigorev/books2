@@ -12,7 +12,6 @@ import {
   IconSeries,
   IconSettings,
   IconSignOut,
-  IconSync,
   IconUpload,
   IconUsersShield,
 } from './AppIcons.tsx';
@@ -23,7 +22,6 @@ export type NavSection =
   | 'authors'
   | 'series'
   | 'collections'
-  | 'integrations'
   | 'users'
   | 'settings';
 
@@ -83,7 +81,6 @@ export function Sidebar({
     { id: 'authors', label: t.nav.authors, icon: IconAuthors, count: counts.authors },
     { id: 'series', label: t.nav.series, icon: IconSeries, count: counts.series },
     { id: 'collections', label: t.nav.collections, icon: IconCollections, count: counts.collections },
-    { id: 'integrations', label: t.nav.integrations, icon: IconSync },
     ...(authUser.role === 'admin'
       ? [{ id: 'users' as NavSection, label: t.nav.users, icon: IconUsersShield }]
       : []),
@@ -92,19 +89,19 @@ export function Sidebar({
 
   const renderPanelContent = (isDrawer: boolean, showDesktopPin: boolean) => (
     <div
-      className={`relative flex h-full w-60 flex-col justify-between bg-white dark:bg-[#181818] border-r border-neutral-200 dark:border-neutral-800 ${
+      className={`relative flex h-full w-60 flex-col justify-between bg-white coffee:bg-[#FBF7F0] dark:bg-[#181818] border-r border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800 ${
         isDrawer ? 'rounded-r-2xl shadow-2xl overflow-hidden' : ''
       }`}
     >
       {isDrawer && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 w-1 h-12 rounded-full bg-neutral-300/70 dark:bg-neutral-700/80"
+          className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 w-1 h-12 rounded-full bg-neutral-300/70 coffee:bg-[#C9B39A]/80 dark:bg-neutral-700/80"
         />
       )}
 
       <div className="overflow-y-auto no-scrollbar">
-        <div className="flex items-center justify-between px-5 h-14 sm:h-16 border-b border-neutral-200 dark:border-neutral-800">
+        <div className="flex items-center justify-between px-5 h-14 sm:h-16 border-b border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800">
           <button
             type="button"
             onClick={() => {
@@ -112,10 +109,10 @@ export function Sidebar({
               onCloseMobile();
               if (!desktopPinned) onSetDesktopSlideOpen(false);
             }}
-            className="flex items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 rounded-md"
+            className="flex items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 coffee:focus-visible:ring-[#6F482C] rounded-md"
           >
             <BrandBooksIcon className="h-6 w-6 shrink-0" />
-            <span className="font-display text-lg font-semibold tracking-tight text-neutral-900 dark:text-neutral-100 whitespace-nowrap">
+            <span className="font-display text-lg font-semibold tracking-tight text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100 whitespace-nowrap">
               {t.brand}
             </span>
           </button>
@@ -128,8 +125,8 @@ export function Sidebar({
               title={desktopPinned ? t.nav.unpinSidebar : t.nav.pinSidebar}
               className={`hidden lg:flex h-8 w-8 -mr-1.5 items-center justify-center rounded-lg transition-colors ${
                 desktopPinned
-                  ? 'text-neutral-700 bg-neutral-100 hover:bg-neutral-200 dark:text-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700'
-                  : 'text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100 dark:hover:text-neutral-100 dark:hover:bg-neutral-800'
+                  ? 'text-neutral-700 coffee:text-[#4A2F1D] bg-neutral-100 coffee:bg-[#EAE0D0] hover:bg-neutral-200 coffee:hover:bg-[#E0D2BE] dark:text-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700'
+                  : 'text-neutral-400 coffee:text-[#866953] hover:text-neutral-900 coffee:hover:text-[#2A1B10] hover:bg-neutral-100 coffee:hover:bg-[#EFE6D8] dark:hover:text-neutral-100 dark:hover:bg-neutral-800'
               }`}
             >
               {desktopPinned ? <PinOff className="h-4 w-4" /> : <Pin className="h-4 w-4" />}
@@ -140,7 +137,7 @@ export function Sidebar({
             type="button"
             onClick={onCloseMobile}
             aria-label="Close navigation"
-            className="lg:hidden min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-md text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+            className="lg:hidden min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-md text-neutral-500 coffee:text-[#866953] hover:text-neutral-900 coffee:hover:text-[#2A1B10] dark:text-neutral-400 dark:hover:text-neutral-100"
           >
             <X className="h-5 w-5" />
           </button>
@@ -153,7 +150,7 @@ export function Sidebar({
               onCloseMobile();
               onOpenUpload();
             }}
-            className="w-full h-10 rounded-lg bg-neutral-900 hover:bg-neutral-800 dark:bg-neutral-100 dark:hover:bg-neutral-200 text-white dark:text-neutral-900 text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors"
+            className="w-full h-10 rounded-lg bg-neutral-900 hover:bg-neutral-800 coffee:bg-[#4A2F1D] coffee:hover:bg-[#3A2415] dark:bg-neutral-100 dark:hover:bg-neutral-200 text-white coffee:text-[#FBF7F0] dark:text-neutral-900 text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors"
           >
             <IconUpload className="h-4 w-4" />
             <span>{t.topbar.uploadBook}</span>
@@ -173,10 +170,10 @@ export function Sidebar({
                   onCloseMobile();
                   if (!desktopPinned) onSetDesktopSlideOpen(false);
                 }}
-                className={`w-full min-h-[42px] flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 ${
+                className={`w-full min-h-[42px] flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 coffee:focus-visible:ring-[#6F482C] ${
                   isActive
-                    ? 'bg-neutral-100 text-neutral-950 dark:bg-neutral-800 dark:text-neutral-50'
-                    : 'text-neutral-600 hover:bg-neutral-100/70 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800/60 dark:hover:text-neutral-100'
+                    ? 'bg-neutral-100 text-neutral-950 coffee:bg-[#EAE0D0] coffee:text-[#2A1B10] dark:bg-neutral-800 dark:text-neutral-50'
+                    : 'text-neutral-600 coffee:text-[#5B402D] hover:bg-neutral-100/70 coffee:hover:bg-[#F3ECE1] hover:text-neutral-900 coffee:hover:text-[#2A1B10] dark:text-neutral-400 dark:hover:bg-neutral-800/60 dark:hover:text-neutral-100'
                 }`}
               >
                 <span className="flex items-center gap-2.5 truncate">
@@ -187,8 +184,8 @@ export function Sidebar({
                   <span
                     className={`text-xs font-mono tabular-nums ml-2 ${
                       isActive
-                        ? 'text-neutral-900 dark:text-neutral-200'
-                        : 'text-neutral-400 dark:text-neutral-500'
+                        ? 'text-neutral-900 coffee:text-[#4A2F1D] dark:text-neutral-200'
+                        : 'text-neutral-400 coffee:text-[#8C705A] dark:text-neutral-500'
                     }`}
                   >
                     {item.count}
@@ -200,7 +197,7 @@ export function Sidebar({
         </nav>
       </div>
 
-      <div className="p-3 border-t border-neutral-200 dark:border-neutral-800 space-y-1.5">
+      <div className="p-3 border-t border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800 space-y-1.5">
         <button
           type="button"
           onClick={() => {
@@ -208,7 +205,7 @@ export function Sidebar({
             onCloseMobile();
             if (!desktopPinned) onSetDesktopSlideOpen(false);
           }}
-          className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500"
+          className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-neutral-100 coffee:hover:bg-[#EFE6D8] dark:hover:bg-neutral-800 transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 coffee:focus-visible:ring-[#6F482C]"
         >
           <div
             className="h-8 w-8 rounded-full flex items-center justify-center text-xs font-semibold text-white shrink-0"
@@ -217,17 +214,17 @@ export function Sidebar({
             {activeProfile.name.slice(0, 2).toUpperCase()}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="text-sm font-medium text-neutral-900 dark:text-neutral-100 truncate">
+            <div className="text-sm font-medium text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100 truncate">
               {activeProfile.name}
             </div>
-            <div className="text-xs text-neutral-500 dark:text-neutral-400 truncate font-mono">
-              @{activeProfile.koreaderUsername}
+            <div className="text-xs text-neutral-500 coffee:text-[#866953] dark:text-neutral-400 truncate font-mono tabular-nums">
+              @{authUser.username} · {activeProfile.dailyGoalMinutes}m
             </div>
           </div>
         </button>
 
-        <div className="flex items-center justify-between px-2.5 py-2 rounded-xl bg-neutral-50 dark:bg-[#222222] text-xs">
-          <span className="truncate text-neutral-600 dark:text-neutral-300 font-mono">
+        <div className="flex items-center justify-between px-2.5 py-2 rounded-xl bg-neutral-50 coffee:bg-[#F3ECE1] dark:bg-[#222222] text-xs">
+          <span className="truncate text-neutral-600 coffee:text-[#5B402D] dark:text-neutral-300 font-mono">
             {authUser.username} · {authUser.role === 'admin' ? t.auth.adminBadge : t.auth.userBadge}
           </span>
           <button
@@ -238,7 +235,7 @@ export function Sidebar({
             }}
             aria-label={t.auth.signOut}
             title={t.auth.signOut}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded text-neutral-600 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-300 dark:hover:text-white dark:hover:bg-neutral-700 transition-colors"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded text-neutral-600 coffee:text-[#5B402D] hover:text-neutral-950 coffee:hover:text-[#2A1B10] hover:bg-neutral-200/70 coffee:hover:bg-[#E4D5C1] dark:text-neutral-300 dark:hover:text-white dark:hover:bg-neutral-700 transition-colors"
           >
             <IconSignOut className="h-3.5 w-3.5" />
           </button>
@@ -249,14 +246,12 @@ export function Sidebar({
 
   return (
     <>
-      {/* Desktop Pinned Dock */}
       {desktopPinned && (
         <aside className="hidden lg:block w-60 shrink-0 h-screen sticky top-0">
           {renderPanelContent(false, true)}
         </aside>
       )}
 
-      {/* Desktop Unpinned Hover Trigger Strip + Slide-out Overlay */}
       {!desktopPinned && (
         <>
           <div
@@ -286,7 +281,6 @@ export function Sidebar({
         </>
       )}
 
-      {/* Mobile Slide-out Drawer */}
       <div
         className={`fixed inset-0 z-40 lg:hidden transition-opacity duration-250 ${
           mobileOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
@@ -338,4 +332,3 @@ export function Sidebar({
     </>
   );
 }
-

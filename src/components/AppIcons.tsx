@@ -5,7 +5,7 @@ type IconProps = SVGProps<SVGSVGElement>;
 
 export function BrandBooksIcon({ className = 'h-6 w-6', ...props }: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className={`text-neutral-950 dark:text-white ${className}`} {...props}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className={`text-neutral-950 coffee:text-[#3A2212] dark:text-white ${className}`} {...props}>
       <rect x="2.5" y="2.5" width="19" height="19" rx="4.5" />
       <path d="M6.5 8.5A1.5 1.5 0 0 1 8 7h2.75A1.25 1.25 0 0 1 12 8.25v9A1.25 1.25 0 0 0 10.75 16H8a1.5 1.5 0 0 0-1.5 1.5v-9Z" />
       <path d="M17.5 8.5A1.5 1.5 0 0 0 16 7h-2.75A1.25 1.25 0 0 0 12 8.25v9A1.25 1.25 0 0 1 13.25 16H16a1.5 1.5 0 0 1 1.5 1.5v-9Z" />
@@ -20,7 +20,7 @@ export function BookFormatVector({
   className?: string;
 }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} className={`text-neutral-700 dark:text-neutral-300 ${className}`}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} className={`text-neutral-700 coffee:text-[#5B402D] dark:text-neutral-300 ${className}`}>
       <path strokeLinecap="round" strokeLinejoin="round" d="M6 3.75h8.25L18.75 8.25V19.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5V5.25A1.5 1.5 0 0 1 6 3.75Z" />
       <path strokeLinecap="round" strokeLinejoin="round" d="M14.25 3.75v4.5h4.5" />
       <path strokeLinecap="round" d="M8.25 12.75h7.5M8.25 16h5" />
@@ -84,17 +84,6 @@ export function IconFonts({ className = 'h-4 w-4', ...props }: IconProps) {
       <path d="M5 6.5V4.75h14V6.5" />
       <path d="M12 4.75v14.5" />
       <path d="M8.75 19.25h6.5" />
-    </svg>
-  );
-}
-
-export function IconSync({ className = 'h-4 w-4', ...props }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
-      <path d="M4.75 12a7.25 7.25 0 0 1 12.6-4.9L19.25 9" />
-      <path d="M19.25 4.75V9H15" />
-      <path d="M19.25 12a7.25 7.25 0 0 1-12.6 4.9L4.75 15" />
-      <path d="M4.75 19.25V15H9" />
     </svg>
   );
 }

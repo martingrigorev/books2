@@ -52,5 +52,5 @@ export function ProtectedImage({ src, onFinalError, onError, ...props }: Protect
     onFinalError?.();
   };
 
-  return <img {...props} src={resolvedSrc} onError={handleImgError} />;
+  return <img decoding="async" {...props} src={resolvedSrc} onError={handleImgError} />;
 }

@@ -135,6 +135,7 @@ export function toPublicUser(user: UserAccount): PublicUser {
     displayName: user.displayName,
     role: user.role,
     mustChangePassword: user.mustChangePassword,
+    shareAdminLibrary: user.role === 'admin' ? true : user.shareAdminLibrary !== false,
     profileId: user.profileId,
     createdAt: user.createdAt,
   };
@@ -154,6 +155,7 @@ export function ensureAdminBootstrap(snapshot: LibrarySnapshot): void {
       role: 'admin',
       passwordHash: envPass ? hashPassword(envPass) : '',
       mustChangePassword: !envPass,
+      shareAdminLibrary: true,
       profileId: snapshot.profiles[0]?.id || 'profile-alex',
       createdAt: new Date().toISOString(),
     });

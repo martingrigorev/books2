@@ -200,16 +200,16 @@ export function BookDetailModal({
         onClick={onClose}
         aria-hidden="true"
       />
-      <div className="relative z-10 w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl bg-white dark:bg-[#1E1E1E] border border-neutral-200 dark:border-neutral-800 shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between px-5 sm:px-6 py-3.5 border-b border-neutral-200 dark:border-neutral-800">
-          <div className="flex items-center gap-1 p-1 bg-neutral-100 dark:bg-[#141414] rounded-lg">
+      <div className="relative z-10 w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl bg-white coffee:bg-[#FBF7F0] dark:bg-[#1E1E1E] border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800 shadow-2xl overflow-hidden">
+        <div className="flex items-center justify-between px-5 sm:px-6 py-3.5 border-b border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800">
+          <div className="flex items-center gap-1 p-1 bg-neutral-100 coffee:bg-[#EFE6D8] dark:bg-[#141414] rounded-lg">
             <button
               type="button"
               onClick={() => setActiveTab('overview')}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                 activeTab === 'overview'
-                  ? 'bg-white dark:bg-[#2A2A2A] text-neutral-900 dark:text-neutral-100 shadow-xs'
-                  : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200'
+                  ? 'bg-white coffee:bg-[#FBF7F0] dark:bg-[#2A2A2A] text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100 shadow-xs'
+                  : 'text-neutral-600 coffee:text-[#785B45] dark:text-neutral-400 hover:text-neutral-900 coffee:hover:text-[#2A1B10] dark:hover:text-neutral-200'
               }`}
             >
               {t.bookModal.overview}
@@ -219,8 +219,8 @@ export function BookDetailModal({
               onClick={() => setActiveTab('edit')}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                 activeTab === 'edit'
-                  ? 'bg-white dark:bg-[#2A2A2A] text-neutral-900 dark:text-neutral-100 shadow-xs'
-                  : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200'
+                  ? 'bg-white coffee:bg-[#FBF7F0] dark:bg-[#2A2A2A] text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100 shadow-xs'
+                  : 'text-neutral-600 coffee:text-[#785B45] dark:text-neutral-400 hover:text-neutral-900 coffee:hover:text-[#2A1B10] dark:hover:text-neutral-200'
               }`}
             >
               {t.bookModal.editMetadata}
@@ -231,7 +231,7 @@ export function BookDetailModal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="p-2 rounded-lg text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+            className="p-2 rounded-lg text-neutral-400 coffee:text-[#866953] hover:text-neutral-700 coffee:hover:text-[#2A1B10] dark:hover:text-neutral-200 hover:bg-neutral-100 coffee:hover:bg-[#EFE6D8] dark:hover:bg-neutral-800"
           >
             <X className="h-5 w-5" />
           </button>
@@ -241,7 +241,7 @@ export function BookDetailModal({
           {activeTab === 'overview' ? (
             <div className="grid grid-cols-1 md:grid-cols-[220px_1fr] gap-6 sm:gap-8">
               <div className="space-y-4">
-                <div className="w-40 sm:w-full mx-auto rounded-xl overflow-hidden border border-neutral-200 dark:border-neutral-800">
+                <div className="w-40 sm:w-full mx-auto rounded-xl overflow-hidden border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800">
                   <BookCover book={{ ...book, coverUrl: previewCoverUrl || book.coverUrl }} />
                 </div>
 
@@ -249,7 +249,7 @@ export function BookDetailModal({
                   <button
                     type="button"
                     onClick={() => onReadNow(book)}
-                    className="w-full h-10 rounded-lg bg-neutral-900 hover:bg-neutral-800 dark:bg-neutral-100 dark:hover:bg-neutral-200 text-white dark:text-neutral-900 text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors"
+                    className="w-full h-10 rounded-lg bg-neutral-900 hover:bg-neutral-800 coffee:bg-[#4A2F1D] coffee:hover:bg-[#3A2415] dark:bg-neutral-100 dark:hover:bg-neutral-200 text-white coffee:text-[#FBF7F0] dark:text-neutral-900 text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors"
                   >
                     <BookOpen className="h-4 w-4" />
                     {t.bookModal.readNow}
@@ -257,7 +257,7 @@ export function BookDetailModal({
 
                   <a
                     href={`/api/books/${book.id}/download`}
-                    className="w-full h-9 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-[#141414] hover:bg-neutral-50 dark:hover:bg-[#262626] text-neutral-700 dark:text-neutral-200 text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors"
+                    className="w-full h-9 rounded-lg border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-700 bg-white coffee:bg-[#F5EEE3] dark:bg-[#141414] hover:bg-neutral-50 coffee:hover:bg-[#E7DCCB] dark:hover:bg-[#262626] text-neutral-700 coffee:text-[#4A2F1D] dark:text-neutral-200 text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors"
                   >
                     <Download className="h-3.5 w-3.5" />
                     {book.format === 'EPUB' ? t.bookModal.downloadEpub : `${t.bookModal.downloadFile} (${book.format})`}
@@ -287,7 +287,7 @@ export function BookDetailModal({
                       <button
                         type="button"
                         onClick={() => setConfirmDelete(false)}
-                        className="px-3 h-9 rounded-lg border border-neutral-200 dark:border-neutral-700 text-xs text-neutral-600 dark:text-neutral-300"
+                        className="px-3 h-9 rounded-lg border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-700 text-xs text-neutral-600 coffee:text-[#5B402D] dark:text-neutral-300"
                       >
                         {t.upload.cancel}
                       </button>
@@ -298,17 +298,19 @@ export function BookDetailModal({
 
               <div className="space-y-6 min-w-0">
                 <div>
-                  <h2 className="font-display text-2xl font-semibold text-neutral-900 dark:text-neutral-100">
+                  <h2 className="font-display text-2xl font-semibold text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100">
                     {book.title}
                   </h2>
                   {book.subtitle && (
-                    <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-0.5">{book.subtitle}</p>
+                    <p className="text-sm text-neutral-500 coffee:text-[#785B45] dark:text-neutral-400 mt-0.5">
+                      {book.subtitle}
+                    </p>
                   )}
-                  <p className="text-base font-medium text-neutral-700 dark:text-neutral-300 mt-1.5">
+                  <p className="text-base font-medium text-neutral-700 coffee:text-[#5B402D] dark:text-neutral-300 mt-1.5">
                     {book.author}
                   </p>
 
-                  <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-neutral-500 dark:text-neutral-400">
+                  <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-neutral-500 coffee:text-[#785B45] dark:text-neutral-400">
                     <span>{book.format}</span>
                     <span aria-hidden="true">·</span>
                     <span className="font-mono tabular-nums">{formatBytes(book.fileSizeBytes)}</span>
@@ -334,22 +336,22 @@ export function BookDetailModal({
                   </div>
                 </div>
 
-                <p className="text-sm leading-relaxed text-neutral-600 dark:text-neutral-300 whitespace-pre-line">
+                <p className="text-sm leading-relaxed text-neutral-600 coffee:text-[#3E2818] dark:text-neutral-300 whitespace-pre-line">
                   {cleanMetadataText(book.description)}
                 </p>
 
                 {book.tags.length > 0 && (
-                  <div className="text-xs text-neutral-500 dark:text-neutral-400">
+                  <div className="text-xs text-neutral-500 coffee:text-[#785B45] dark:text-neutral-400">
                     {book.tags.join('  ·  ')}
                   </div>
                 )}
 
-                <div className="pt-4 border-t border-neutral-200 dark:border-neutral-800 space-y-3">
+                <div className="pt-4 border-t border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+                    <span className="text-xs font-semibold text-neutral-700 coffee:text-[#4A2F1D] dark:text-neutral-300">
                       {t.bookModal.readingProgress}
                     </span>
-                    <span className="text-sm font-mono tabular-nums font-semibold text-neutral-900 dark:text-neutral-100">
+                    <span className="text-sm font-mono tabular-nums font-semibold text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100">
                       {pct}%
                     </span>
                   </div>
@@ -361,20 +363,20 @@ export function BookDetailModal({
                     value={pct}
                     aria-label={t.bookModal.readingProgress}
                     onChange={(e) => onUpdateProgress(book.id, Number(e.target.value))}
-                    className="w-full accent-neutral-900 dark:accent-neutral-200 cursor-pointer"
+                    className="w-full accent-neutral-900 coffee:accent-[#4A2F1D] dark:accent-neutral-200 cursor-pointer"
                   />
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-500 dark:text-neutral-400">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-500 coffee:text-[#785B45] dark:text-neutral-400">
                     <div className="flex items-center gap-4">
                       <span>
                         {t.bookModal.readingTime}:{' '}
-                        <strong className="font-mono tabular-nums text-neutral-700 dark:text-neutral-200">
+                        <strong className="font-mono tabular-nums text-neutral-700 coffee:text-[#2A1B10] dark:text-neutral-200">
                           {formatDuration(progress?.elapsedSeconds || 0)}
                         </strong>
                       </span>
                       <span>
                         {t.bookModal.lastRead}:{' '}
-                        <strong className="text-neutral-700 dark:text-neutral-200">
+                        <strong className="text-neutral-700 coffee:text-[#2A1B10] dark:text-neutral-200">
                           {progress?.lastReadAt ? formatShortDate(progress.lastReadAt) : t.bookModal.never}
                         </strong>
                       </span>
@@ -384,14 +386,14 @@ export function BookDetailModal({
                       <button
                         type="button"
                         onClick={() => onUpdateProgress(book.id, 0, 'unread')}
-                        className="px-2.5 py-1 rounded-md border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-600 dark:text-neutral-300"
+                        className="px-2.5 py-1 rounded-md border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-700 hover:bg-neutral-100 coffee:hover:bg-[#EFE6D8] dark:hover:bg-neutral-800 text-neutral-600 coffee:text-[#5B402D] dark:text-neutral-300"
                       >
                         {t.bookModal.markUnread}
                       </button>
                       <button
                         type="button"
                         onClick={() => onUpdateProgress(book.id, 100, 'finished')}
-                        className="px-2.5 py-1 rounded-md border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-600 dark:text-neutral-300"
+                        className="px-2.5 py-1 rounded-md border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-700 hover:bg-neutral-100 coffee:hover:bg-[#EFE6D8] dark:hover:bg-neutral-800 text-neutral-600 coffee:text-[#5B402D] dark:text-neutral-300"
                       >
                         {t.bookModal.markFinished}
                       </button>
@@ -400,8 +402,8 @@ export function BookDetailModal({
                 </div>
 
                 {collections.length > 0 && (
-                  <div className="pt-4 border-t border-neutral-200 dark:border-neutral-800 space-y-2.5">
-                    <div className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+                  <div className="pt-4 border-t border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800 space-y-2.5">
+                    <div className="text-xs font-semibold text-neutral-700 coffee:text-[#4A2F1D] dark:text-neutral-300">
                       {t.bookModal.collections}
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -414,8 +416,8 @@ export function BookDetailModal({
                             onClick={() => toggleCollection(col.id)}
                             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                               checked
-                                ? 'bg-neutral-900 dark:bg-neutral-100 border-neutral-900 dark:border-neutral-100 text-white dark:text-neutral-900'
-                                : 'bg-white dark:bg-[#141414] border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:border-neutral-300'
+                                ? 'bg-neutral-900 coffee:bg-[#4A2F1D] dark:bg-neutral-100 border-neutral-900 coffee:border-[#4A2F1D] dark:border-neutral-100 text-white coffee:text-[#FBF7F0] dark:text-neutral-900'
+                                : 'bg-white coffee:bg-[#F5EEE3] dark:bg-[#141414] border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800 text-neutral-600 coffee:text-[#5B402D] dark:text-neutral-400 hover:border-neutral-300 coffee:hover:border-[#8C6849]'
                             }`}
                           >
                             {checked && <Check className="h-3.5 w-3.5" />}
@@ -427,22 +429,28 @@ export function BookDetailModal({
                   </div>
                 )}
 
-                <div className="pt-4 border-t border-neutral-200 dark:border-neutral-800 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+                <div className="pt-4 border-t border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
                   <div>
-                    <div className="text-neutral-400 dark:text-neutral-500">{t.bookModal.publisher}</div>
-                    <div className="text-neutral-700 dark:text-neutral-300 mt-0.5 truncate">
+                    <div className="text-neutral-400 coffee:text-[#866953] dark:text-neutral-500">
+                      {t.bookModal.publisher}
+                    </div>
+                    <div className="text-neutral-700 coffee:text-[#2A1B10] dark:text-neutral-300 mt-0.5 truncate">
                       {book.publisher || '—'}
                     </div>
                   </div>
                   <div>
-                    <div className="text-neutral-400 dark:text-neutral-500">{t.bookModal.isbn}</div>
-                    <div className="font-mono text-neutral-700 dark:text-neutral-300 mt-0.5">
+                    <div className="text-neutral-400 coffee:text-[#866953] dark:text-neutral-500">
+                      {t.bookModal.isbn}
+                    </div>
+                    <div className="font-mono text-neutral-700 coffee:text-[#2A1B10] dark:text-neutral-300 mt-0.5">
                       {book.isbn || '—'}
                     </div>
                   </div>
                   <div>
-                    <div className="text-neutral-400 dark:text-neutral-500">KOReader MD5</div>
-                    <div className="font-mono text-neutral-700 dark:text-neutral-300 mt-0.5 truncate">
+                    <div className="text-neutral-400 coffee:text-[#866953] dark:text-neutral-500">
+                      {t.bookModal.checksum}
+                    </div>
+                    <div className="font-mono text-neutral-700 coffee:text-[#2A1B10] dark:text-neutral-300 mt-0.5 truncate">
                       {book.documentHash}
                     </div>
                   </div>
@@ -451,14 +459,14 @@ export function BookDetailModal({
             </div>
           ) : (
             <div className="space-y-6">
-              <div className="p-4 rounded-xl bg-neutral-50 dark:bg-[#141414] border border-neutral-200 dark:border-neutral-800 space-y-3">
-                <div className="flex items-center gap-2 text-xs font-semibold text-neutral-800 dark:text-neutral-200">
-                  <Globe className="h-4 w-4 text-neutral-600 dark:text-neutral-400" />
+              <div className="p-4 rounded-xl bg-neutral-50 coffee:bg-[#F3ECE1] dark:bg-[#141414] border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800 space-y-3">
+                <div className="flex items-center gap-2 text-xs font-semibold text-neutral-800 coffee:text-[#2A1B10] dark:text-neutral-200">
+                  <Globe className="h-4 w-4 text-neutral-600 coffee:text-[#6F482C] dark:text-neutral-400" />
                   {t.bookModal.fetchOnline}
                 </div>
                 <div className="flex gap-2">
                   <div className="relative flex-1">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-400" />
+                    <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-400 coffee:text-[#866953]" />
                     <input
                       type="text"
                       value={onlineQuery}
@@ -470,21 +478,21 @@ export function BookDetailModal({
                         }
                       }}
                       placeholder={t.bookModal.searchOpenLibrary}
-                      className="w-full h-9 pl-8 pr-3 rounded-lg bg-white dark:bg-[#1E1E1E] border border-neutral-200 dark:border-neutral-700 text-xs text-neutral-900 dark:text-neutral-100"
+                      className="w-full h-9 pl-8 pr-3 rounded-lg bg-white coffee:bg-[#FBF7F0] dark:bg-[#1E1E1E] border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-700 text-xs text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100"
                     />
                   </div>
                   <button
                     type="button"
                     onClick={handleSearchOnline}
                     disabled={searchingOnline}
-                    className="h-9 px-4 rounded-lg bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 text-xs font-medium hover:opacity-90 disabled:opacity-50 whitespace-nowrap"
+                    className="h-9 px-4 rounded-lg bg-neutral-900 coffee:bg-[#4A2F1D] dark:bg-neutral-100 text-white coffee:text-[#FBF7F0] dark:text-neutral-900 text-xs font-medium hover:opacity-90 disabled:opacity-50 whitespace-nowrap"
                   >
                     {searchingOnline ? t.bookModal.searching : t.bookModal.searchBtn}
                   </button>
                 </div>
 
                 {searchFeedback !== 'none' && onlineResults.length === 0 && (
-                  <p className="text-xs text-neutral-500 dark:text-neutral-400 pt-1">
+                  <p className="text-xs text-neutral-500 coffee:text-[#785B45] dark:text-neutral-400 pt-1">
                     {searchFeedback === 'error' ? t.bookModal.searchError : t.bookModal.noResults}
                   </p>
                 )}
@@ -496,9 +504,9 @@ export function BookDetailModal({
                       return (
                         <div
                           key={res.key}
-                          className="flex items-center gap-3 p-2.5 rounded-lg bg-white dark:bg-[#1E1E1E] border border-neutral-200 dark:border-neutral-800"
+                          className="flex items-center gap-3 p-2.5 rounded-lg bg-white coffee:bg-[#FBF7F0] dark:bg-[#1E1E1E] border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800"
                         >
-                          <div className="w-10 h-14 rounded overflow-hidden bg-neutral-100 dark:bg-neutral-800 shrink-0">
+                          <div className="w-10 h-14 rounded overflow-hidden bg-neutral-100 coffee:bg-[#E7DCCB] dark:bg-neutral-800 shrink-0">
                             {res.previewDataUrl || res.coverUrl ? (
                               <img
                                 src={res.previewDataUrl || res.coverUrl}
@@ -507,16 +515,16 @@ export function BookDetailModal({
                                 className="h-full w-full object-cover"
                               />
                             ) : (
-                              <div className="h-full w-full flex items-center justify-center text-[10px] text-neutral-400">
+                              <div className="h-full w-full flex items-center justify-center text-[10px] text-neutral-400 coffee:text-[#866953]">
                                 —
                               </div>
                             )}
                           </div>
                           <div className="min-w-0 flex-1">
-                            <div className="text-xs font-medium text-neutral-900 dark:text-neutral-100 truncate">
+                            <div className="text-xs font-medium text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100 truncate">
                               {res.title}
                             </div>
-                            <div className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+                            <div className="text-[11px] text-neutral-500 coffee:text-[#785B45] dark:text-neutral-400 truncate">
                               {res.author} {res.publishedYear ? `· ${res.publishedYear}` : ''}
                             </div>
                           </div>
@@ -525,8 +533,8 @@ export function BookDetailModal({
                             onClick={() => handleApplyOnlineResult(res)}
                             className={`px-2.5 py-1 rounded-md text-xs font-medium shrink-0 transition-colors ${
                               isApplied
-                                ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900'
-                                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 hover:bg-neutral-200 dark:hover:bg-neutral-700'
+                                ? 'bg-neutral-900 coffee:bg-[#4A2F1D] text-white coffee:text-[#FBF7F0] dark:bg-neutral-100 dark:text-neutral-900'
+                                : 'bg-neutral-100 coffee:bg-[#EFE6D8] dark:bg-neutral-800 text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100 hover:bg-neutral-200 coffee:hover:bg-[#E7DCCB] dark:hover:bg-neutral-700'
                             }`}
                           >
                             {isApplied ? t.bookModal.applied : t.bookModal.applyMetadata}
@@ -540,10 +548,10 @@ export function BookDetailModal({
 
               <form onSubmit={handleSave} className="grid grid-cols-1 md:grid-cols-[180px_1fr] gap-6">
                 <div className="space-y-3">
-                  <div className="w-36 sm:w-full mx-auto rounded-xl overflow-hidden border border-neutral-200 dark:border-neutral-800">
+                  <div className="w-36 sm:w-full mx-auto rounded-xl overflow-hidden border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800">
                     <BookCover book={{ ...book, title, author, coverUrl: previewCoverUrl }} />
                   </div>
-                  <label className="w-full h-9 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-[#141414] hover:bg-neutral-50 dark:hover:bg-[#262626] text-xs font-medium text-neutral-700 dark:text-neutral-200 inline-flex items-center justify-center gap-1.5 cursor-pointer">
+                  <label className="w-full h-9 rounded-lg border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-700 bg-white coffee:bg-[#F5EEE3] dark:bg-[#141414] hover:bg-neutral-50 coffee:hover:bg-[#E7DCCB] dark:hover:bg-[#262626] text-xs font-medium text-neutral-700 coffee:text-[#4A2F1D] dark:text-neutral-200 inline-flex items-center justify-center gap-1.5 cursor-pointer">
                     <ImagePlus className="h-3.5 w-3.5" />
                     {t.bookModal.uploadCover}
                     <input
@@ -557,7 +565,7 @@ export function BookDetailModal({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-1">
+                    <label className="block text-xs font-medium text-neutral-600 coffee:text-[#5B402D] dark:text-neutral-400 mb-1">
                       {t.bookModal.title}
                     </label>
                     <input
@@ -565,24 +573,24 @@ export function BookDetailModal({
                       required
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
-                      className="w-full h-9 px-3 rounded-lg bg-white dark:bg-[#141414] border border-neutral-200 dark:border-neutral-700 text-sm text-neutral-900 dark:text-neutral-100"
+                      className="w-full h-9 px-3 rounded-lg bg-white coffee:bg-[#F5EEE3] dark:bg-[#141414] border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-700 text-sm text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-1">
+                    <label className="block text-xs font-medium text-neutral-600 coffee:text-[#5B402D] dark:text-neutral-400 mb-1">
                       {t.bookModal.subtitle}
                     </label>
                     <input
                       type="text"
                       value={subtitle}
                       onChange={(e) => setSubtitle(e.target.value)}
-                      className="w-full h-9 px-3 rounded-lg bg-white dark:bg-[#141414] border border-neutral-200 dark:border-neutral-700 text-sm text-neutral-900 dark:text-neutral-100"
+                      className="w-full h-9 px-3 rounded-lg bg-white coffee:bg-[#F5EEE3] dark:bg-[#141414] border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-700 text-sm text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-1">
+                    <label className="block text-xs font-medium text-neutral-600 coffee:text-[#5B402D] dark:text-neutral-400 mb-1">
                       {t.bookModal.author}
                     </label>
                     <input
@@ -590,24 +598,24 @@ export function BookDetailModal({
                       required
                       value={author}
                       onChange={(e) => setAuthor(e.target.value)}
-                      className="w-full h-9 px-3 rounded-lg bg-white dark:bg-[#141414] border border-neutral-200 dark:border-neutral-700 text-sm text-neutral-900 dark:text-neutral-100"
+                      className="w-full h-9 px-3 rounded-lg bg-white coffee:bg-[#F5EEE3] dark:bg-[#141414] border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-700 text-sm text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-1">
+                    <label className="block text-xs font-medium text-neutral-600 coffee:text-[#5B402D] dark:text-neutral-400 mb-1">
                       {t.bookModal.series}
                     </label>
                     <input
                       type="text"
                       value={series}
                       onChange={(e) => setSeries(e.target.value)}
-                      className="w-full h-9 px-3 rounded-lg bg-white dark:bg-[#141414] border border-neutral-200 dark:border-neutral-700 text-sm text-neutral-900 dark:text-neutral-100"
+                      className="w-full h-9 px-3 rounded-lg bg-white coffee:bg-[#F5EEE3] dark:bg-[#141414] border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-700 text-sm text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-1">
+                    <label className="block text-xs font-medium text-neutral-600 coffee:text-[#5B402D] dark:text-neutral-400 mb-1">
                       {t.bookModal.seriesIndex}
                     </label>
                     <input
@@ -615,80 +623,80 @@ export function BookDetailModal({
                       step="0.5"
                       value={seriesIndex}
                       onChange={(e) => setSeriesIndex(e.target.value)}
-                      className="w-full h-9 px-3 rounded-lg bg-white dark:bg-[#141414] border border-neutral-200 dark:border-neutral-700 text-sm text-neutral-900 dark:text-neutral-100 font-mono"
+                      className="w-full h-9 px-3 rounded-lg bg-white coffee:bg-[#F5EEE3] dark:bg-[#141414] border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-700 text-sm text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100 font-mono"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-1">
+                    <label className="block text-xs font-medium text-neutral-600 coffee:text-[#5B402D] dark:text-neutral-400 mb-1">
                       {t.bookModal.publisher}
                     </label>
                     <input
                       type="text"
                       value={publisher}
                       onChange={(e) => setPublisher(e.target.value)}
-                      className="w-full h-9 px-3 rounded-lg bg-white dark:bg-[#141414] border border-neutral-200 dark:border-neutral-700 text-sm text-neutral-900 dark:text-neutral-100"
+                      className="w-full h-9 px-3 rounded-lg bg-white coffee:bg-[#F5EEE3] dark:bg-[#141414] border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-700 text-sm text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-1">
+                      <label className="block text-xs font-medium text-neutral-600 coffee:text-[#5B402D] dark:text-neutral-400 mb-1">
                         {t.bookModal.year}
                       </label>
                       <input
                         type="text"
                         value={publishedYear}
                         onChange={(e) => setPublishedYear(e.target.value)}
-                        className="w-full h-9 px-3 rounded-lg bg-white dark:bg-[#141414] border border-neutral-200 dark:border-neutral-700 text-sm text-neutral-900 dark:text-neutral-100 font-mono"
+                        className="w-full h-9 px-3 rounded-lg bg-white coffee:bg-[#F5EEE3] dark:bg-[#141414] border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-700 text-sm text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100 font-mono"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-1">
+                      <label className="block text-xs font-medium text-neutral-600 coffee:text-[#5B402D] dark:text-neutral-400 mb-1">
                         {t.bookModal.language}
                       </label>
                       <input
                         type="text"
                         value={language}
                         onChange={(e) => setLanguage(e.target.value)}
-                        className="w-full h-9 px-3 rounded-lg bg-white dark:bg-[#141414] border border-neutral-200 dark:border-neutral-700 text-sm text-neutral-900 dark:text-neutral-100 font-mono"
+                        className="w-full h-9 px-3 rounded-lg bg-white coffee:bg-[#F5EEE3] dark:bg-[#141414] border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-700 text-sm text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100 font-mono"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-1">
+                    <label className="block text-xs font-medium text-neutral-600 coffee:text-[#5B402D] dark:text-neutral-400 mb-1">
                       {t.bookModal.isbn}
                     </label>
                     <input
                       type="text"
                       value={isbn}
                       onChange={(e) => setIsbn(e.target.value)}
-                      className="w-full h-9 px-3 rounded-lg bg-white dark:bg-[#141414] border border-neutral-200 dark:border-neutral-700 text-sm text-neutral-900 dark:text-neutral-100 font-mono"
+                      className="w-full h-9 px-3 rounded-lg bg-white coffee:bg-[#F5EEE3] dark:bg-[#141414] border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-700 text-sm text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100 font-mono"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-1">
+                    <label className="block text-xs font-medium text-neutral-600 coffee:text-[#5B402D] dark:text-neutral-400 mb-1">
                       {t.bookModal.tags}
                     </label>
                     <input
                       type="text"
                       value={tagsText}
                       onChange={(e) => setTagsText(e.target.value)}
-                      className="w-full h-9 px-3 rounded-lg bg-white dark:bg-[#141414] border border-neutral-200 dark:border-neutral-700 text-sm text-neutral-900 dark:text-neutral-100"
+                      className="w-full h-9 px-3 rounded-lg bg-white coffee:bg-[#F5EEE3] dark:bg-[#141414] border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-700 text-sm text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100"
                     />
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-1">
+                    <label className="block text-xs font-medium text-neutral-600 coffee:text-[#5B402D] dark:text-neutral-400 mb-1">
                       {t.bookModal.description}
                     </label>
                     <textarea
                       rows={4}
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
-                      className="w-full p-3 rounded-lg bg-white dark:bg-[#141414] border border-neutral-200 dark:border-neutral-700 text-sm text-neutral-900 dark:text-neutral-100"
+                      className="w-full p-3 rounded-lg bg-white coffee:bg-[#F5EEE3] dark:bg-[#141414] border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-700 text-sm text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100"
                     />
                   </div>
 
@@ -696,14 +704,14 @@ export function BookDetailModal({
                     <button
                       type="button"
                       onClick={() => setActiveTab('overview')}
-                      className="px-4 h-9 rounded-lg border border-neutral-200 dark:border-neutral-700 text-xs font-medium text-neutral-600 dark:text-neutral-300"
+                      className="px-4 h-9 rounded-lg border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-700 text-xs font-medium text-neutral-600 coffee:text-[#5B402D] dark:text-neutral-300"
                     >
                       {t.upload.cancel}
                     </button>
                     <button
                       type="submit"
                       disabled={saving}
-                      className="px-5 h-9 rounded-lg bg-neutral-900 hover:bg-neutral-800 dark:bg-neutral-100 dark:hover:bg-neutral-200 text-white dark:text-neutral-900 text-xs font-medium disabled:opacity-50"
+                      className="px-5 h-9 rounded-lg bg-neutral-900 hover:bg-neutral-800 coffee:bg-[#4A2F1D] coffee:hover:bg-[#3A2415] dark:bg-neutral-100 dark:hover:bg-neutral-200 text-white coffee:text-[#FBF7F0] dark:text-neutral-900 text-xs font-medium disabled:opacity-50"
                     >
                       {saving ? t.bookModal.saving : t.bookModal.saveChanges}
                     </button>

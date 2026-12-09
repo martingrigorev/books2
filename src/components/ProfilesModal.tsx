@@ -11,8 +11,6 @@ interface ProfilesModalProps {
   onCreateProfile: (payload: {
     name: string;
     avatarColor: string;
-    koreaderUsername: string;
-    koreaderPasswordHash: string;
     dailyGoalMinutes: number;
   }) => Promise<void>;
   onDeleteProfile: (id: string) => Promise<void>;
@@ -20,7 +18,7 @@ interface ProfilesModalProps {
   lang: LanguageCode;
 }
 
-const AVATAR_COLORS = ['#404040', '#0F766E', '#1D4ED8', '#B45309', '#9F1239', '#52525B'];
+const AVATAR_COLORS = ['#404040', '#0F766E', '#1D4ED8', '#B45309', '#9F1239', '#6F482C'];
 
 export function ProfilesModal({
   profiles,
@@ -33,8 +31,6 @@ export function ProfilesModal({
 }: ProfilesModalProps) {
   const t = translations[lang];
   const [name, setName] = useState('');
-  const [koreaderUsername, setKoreaderUsername] = useState('');
-  const [koreaderPassword, setKoreaderPassword] = useState('bookheaven');
   const [dailyGoal, setDailyGoal] = useState(30);
   const [avatarColor, setAvatarColor] = useState(AVATAR_COLORS[0]);
   const [creating, setCreating] = useState(false);
@@ -47,12 +43,9 @@ export function ProfilesModal({
       await onCreateProfile({
         name: name.trim(),
         avatarColor,
-        koreaderUsername: (koreaderUsername.trim() || name.trim()).toLowerCase().replace(/\s+/g, ''),
-        koreaderPasswordHash: koreaderPassword.trim() || 'bookheaven',
         dailyGoalMinutes: dailyGoal,
       });
       setName('');
-      setKoreaderUsername('');
     } finally {
       setCreating(false);
     }
@@ -65,13 +58,13 @@ export function ProfilesModal({
         onClick={onClose}
         aria-hidden="true"
       />
-      <div className="relative z-10 w-full max-w-xl rounded-2xl bg-white dark:bg-[#1E1E1E] border border-neutral-200 dark:border-neutral-800 shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-200 dark:border-neutral-800">
+      <div className="relative z-10 w-full max-w-xl rounded-2xl bg-white coffee:bg-[#FBF7F0] dark:bg-[#1E1E1E] border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800 shadow-2xl overflow-hidden">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800">
           <div>
-            <h2 className="font-display text-lg font-semibold text-neutral-900 dark:text-neutral-100">
+            <h2 className="font-display text-lg font-semibold text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100">
               {t.profiles.title}
             </h2>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+            <p className="text-xs text-neutral-500 coffee:text-[#785B45] dark:text-neutral-400 mt-0.5">
               {t.profiles.subtitle}
             </p>
           </div>
@@ -79,7 +72,7 @@ export function ProfilesModal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
+            className="p-1.5 rounded-lg text-neutral-400 coffee:text-[#866953] hover:text-neutral-700 coffee:hover:text-[#2A1B10] dark:hover:text-neutral-200"
           >
             <X className="h-5 w-5" />
           </button>
@@ -94,8 +87,8 @@ export function ProfilesModal({
                   key={profile.id}
                   className={`flex items-center justify-between p-3.5 rounded-xl border ${
                     isActive
-                      ? 'border-neutral-900 dark:border-neutral-300 bg-neutral-50 dark:bg-[#262626]'
-                      : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#181818]'
+                      ? 'border-neutral-900 coffee:border-[#4A2F1D] dark:border-neutral-300 bg-neutral-50 coffee:bg-[#F3ECE1] dark:bg-[#262626]'
+                      : 'border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800 bg-white coffee:bg-[#FBF7F0] dark:bg-[#181818]'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
@@ -106,18 +99,18 @@ export function ProfilesModal({
                       {profile.name.slice(0, 2).toUpperCase()}
                     </div>
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 truncate">
+                      <div className="text-sm font-semibold text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100 truncate">
                         {profile.name}
                       </div>
-                      <div className="text-xs text-neutral-500 dark:text-neutral-400 font-mono">
-                        KOReader: @{profile.koreaderUsername} · {profile.dailyGoalMinutes}m/day
+                      <div className="text-xs text-neutral-500 coffee:text-[#785B45] dark:text-neutral-400 font-mono tabular-nums">
+                        {t.profiles.dailyGoal}: {profile.dailyGoalMinutes}m
                       </div>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
                     {isActive ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium text-neutral-900 dark:text-neutral-100">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium text-neutral-900 coffee:text-[#4A2F1D] dark:text-neutral-100">
                         <Check className="h-3.5 w-3.5" />
                         {t.profiles.active}
                       </span>
@@ -128,7 +121,7 @@ export function ProfilesModal({
                           onSelectProfile(profile.id);
                           onClose();
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 text-xs font-medium hover:opacity-90"
+                        className="px-3 py-1.5 rounded-lg bg-neutral-900 coffee:bg-[#4A2F1D] dark:bg-neutral-100 text-white coffee:text-[#FBF7F0] dark:text-neutral-900 text-xs font-medium hover:opacity-90"
                       >
                         {t.profiles.switchTo}
                       </button>
@@ -139,7 +132,7 @@ export function ProfilesModal({
                         type="button"
                         onClick={() => onDeleteProfile(profile.id)}
                         aria-label={`Delete ${profile.name}`}
-                        className="p-1.5 rounded-md text-neutral-400 hover:text-red-600"
+                        className="p-1.5 rounded-md text-neutral-400 coffee:text-[#866953] hover:text-red-600"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -152,15 +145,15 @@ export function ProfilesModal({
 
           <form
             onSubmit={handleCreate}
-            className="pt-5 border-t border-neutral-200 dark:border-neutral-800 space-y-4"
+            className="pt-5 border-t border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800 space-y-4"
           >
-            <h3 className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+            <h3 className="text-xs font-semibold text-neutral-700 coffee:text-[#4A2F1D] dark:text-neutral-300">
               {t.profiles.newProfile}
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-neutral-500 dark:text-neutral-400 mb-1">
+                <label className="block text-xs font-medium text-neutral-500 coffee:text-[#785B45] dark:text-neutral-400 mb-1">
                   {t.profiles.name}
                 </label>
                 <input
@@ -168,37 +161,12 @@ export function ProfilesModal({
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full h-9 px-3 rounded-lg bg-neutral-50 dark:bg-[#141414] border border-neutral-200 dark:border-neutral-700 text-sm text-neutral-900 dark:text-neutral-100"
+                  className="w-full h-9 px-3 rounded-lg bg-neutral-50 coffee:bg-[#F5EEE3] dark:bg-[#141414] border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-700 text-sm text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-neutral-500 dark:text-neutral-400 mb-1">
-                  {t.profiles.koreaderUser}
-                </label>
-                <input
-                  type="text"
-                  value={koreaderUsername}
-                  onChange={(e) => setKoreaderUsername(e.target.value)}
-                  placeholder="auto from name"
-                  className="w-full h-9 px-3 rounded-lg bg-neutral-50 dark:bg-[#141414] border border-neutral-200 dark:border-neutral-700 text-sm font-mono text-neutral-900 dark:text-neutral-100"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-neutral-500 dark:text-neutral-400 mb-1">
-                  {t.profiles.koreaderPass}
-                </label>
-                <input
-                  type="text"
-                  value={koreaderPassword}
-                  onChange={(e) => setKoreaderPassword(e.target.value)}
-                  className="w-full h-9 px-3 rounded-lg bg-neutral-50 dark:bg-[#141414] border border-neutral-200 dark:border-neutral-700 text-sm font-mono text-neutral-900 dark:text-neutral-100"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-neutral-500 dark:text-neutral-400 mb-1">
+                <label className="block text-xs font-medium text-neutral-500 coffee:text-[#785B45] dark:text-neutral-400 mb-1">
                   {t.profiles.dailyGoal}
                 </label>
                 <input
@@ -207,7 +175,7 @@ export function ProfilesModal({
                   max={300}
                   value={dailyGoal}
                   onChange={(e) => setDailyGoal(Number(e.target.value))}
-                  className="w-full h-9 px-3 rounded-lg bg-neutral-50 dark:bg-[#141414] border border-neutral-200 dark:border-neutral-700 text-sm font-mono text-neutral-900 dark:text-neutral-100"
+                  className="w-full h-9 px-3 rounded-lg bg-neutral-50 coffee:bg-[#F5EEE3] dark:bg-[#141414] border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-700 text-sm font-mono text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100"
                 />
               </div>
             </div>
@@ -221,7 +189,9 @@ export function ProfilesModal({
                     onClick={() => setAvatarColor(color)}
                     aria-label={`Select color ${color}`}
                     className={`h-6 w-6 rounded-full transition-transform ${
-                      avatarColor === color ? 'ring-2 ring-offset-2 ring-neutral-600 scale-110' : ''
+                      avatarColor === color
+                        ? 'ring-2 ring-offset-2 ring-neutral-600 coffee:ring-[#4A2F1D] scale-110'
+                        : ''
                     }`}
                     style={{ backgroundColor: color }}
                   />
@@ -231,7 +201,7 @@ export function ProfilesModal({
               <button
                 type="submit"
                 disabled={creating || !name.trim()}
-                className="h-9 px-4 rounded-lg bg-neutral-900 hover:bg-neutral-800 dark:bg-neutral-100 dark:hover:bg-neutral-200 text-white dark:text-neutral-900 text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-50"
+                className="h-9 px-4 rounded-lg bg-neutral-900 hover:bg-neutral-800 coffee:bg-[#4A2F1D] coffee:hover:bg-[#3A2415] dark:bg-neutral-100 dark:hover:bg-neutral-200 text-white coffee:text-[#FBF7F0] dark:text-neutral-900 text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-50"
               >
                 <Plus className="h-4 w-4" />
                 {t.profiles.create}

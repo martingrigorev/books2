@@ -49,18 +49,18 @@ export function LanguageDropdown({ lang, onSetLang, align = 'right' }: LanguageD
         aria-expanded={open}
         aria-label={t.topbar.language}
         title={t.topbar.language}
-        className="h-9 px-2.5 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1E1E1E] text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-[#252525] inline-flex items-center gap-1.5 text-xs font-mono font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500"
+        className="h-9 px-2.5 rounded-lg border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800 bg-white coffee:bg-[#FBF7F0] dark:bg-[#1E1E1E] text-neutral-700 coffee:text-[#4A3220] dark:text-neutral-200 hover:bg-neutral-50 coffee:hover:bg-[#EFE6D8] dark:hover:bg-[#252525] inline-flex items-center gap-1.5 text-xs font-mono font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 coffee:focus-visible:ring-[#6F482C]"
       >
-        <IconLanguage className="h-4 w-4 text-neutral-500 dark:text-neutral-400 shrink-0" />
+        <IconLanguage className="h-4 w-4 text-neutral-500 coffee:text-[#866953] dark:text-neutral-400 shrink-0" />
         <span>{current.short}</span>
-        <ChevronDown className={`h-3 w-3 text-neutral-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`h-3 w-3 text-neutral-400 coffee:text-[#866953] transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
         <div
           role="listbox"
           aria-label={t.topbar.language}
-          className={`absolute top-full mt-1.5 z-50 w-36 rounded-xl bg-white dark:bg-[#1E1E1E] border border-neutral-200 dark:border-neutral-800 shadow-lg py-1 ${
+          className={`absolute top-full mt-1.5 z-50 w-36 rounded-xl bg-white coffee:bg-[#FBF7F0] dark:bg-[#1E1E1E] border border-neutral-200 coffee:border-[#DECBB5] dark:border-neutral-800 shadow-lg py-1 ${
             align === 'right' ? 'right-0' : 'left-0'
           }`}
         >
@@ -78,17 +78,17 @@ export function LanguageDropdown({ lang, onSetLang, align = 'right' }: LanguageD
                 }}
                 className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between transition-colors ${
                   active
-                    ? 'bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 font-medium'
-                    : 'text-neutral-600 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-[#262626]'
+                    ? 'bg-neutral-100 coffee:bg-[#EAE0D0] dark:bg-neutral-800 text-neutral-900 coffee:text-[#2A1B10] dark:text-neutral-100 font-medium'
+                    : 'text-neutral-600 coffee:text-[#5B402D] dark:text-neutral-300 hover:bg-neutral-50 coffee:hover:bg-[#F3ECE1] dark:hover:bg-[#262626]'
                 }`}
               >
                 <span className="flex items-center gap-2">
-                  <span className="font-mono text-[11px] text-neutral-400 dark:text-neutral-500 w-7">
+                  <span className="font-mono text-[11px] text-neutral-400 coffee:text-[#866953] dark:text-neutral-500 w-7">
                     {option.short}
                   </span>
                   <span>{option.name}</span>
                 </span>
-                {active && <Check className="h-3.5 w-3.5 text-neutral-900 dark:text-neutral-100 shrink-0" />}
+                {active && <Check className="h-3.5 w-3.5 text-neutral-900 coffee:text-[#4A2F1D] dark:text-neutral-100 shrink-0" />}
               </button>
             );
           })}

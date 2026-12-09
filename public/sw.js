@@ -1,4 +1,4 @@
-const CACHE_NAME = 'books-shell-v1';
+const CACHE_NAME = 'books-shell-v2';
 const STATIC_ASSETS = ['/', '/favicon.svg', '/icon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
@@ -18,13 +18,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  if (
-    event.request.method !== 'GET' ||
-    url.pathname.startsWith('/api/') ||
-    url.pathname.startsWith('/opds/') ||
-    url.pathname.startsWith('/users/') ||
-    url.pathname.startsWith('/syncs/')
-  ) {
+  if (event.request.method !== 'GET' || url.pathname.startsWith('/api/')) {
     return;
   }
 

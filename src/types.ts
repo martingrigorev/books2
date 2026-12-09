@@ -4,6 +4,8 @@ export type ReadingStatus = 'unread' | 'reading' | 'finished';
 
 export type UserRole = 'admin' | 'user';
 
+export type AppTheme = 'light' | 'dark' | 'coffee';
+
 export interface UserAccount {
   id: string;
   username: string;
@@ -11,6 +13,7 @@ export interface UserAccount {
   role: UserRole;
   passwordHash: string;
   mustChangePassword: boolean;
+  shareAdminLibrary?: boolean;
   profileId: string;
   createdAt: string;
 }
@@ -21,6 +24,7 @@ export interface PublicUser {
   displayName: string;
   role: UserRole;
   mustChangePassword: boolean;
+  shareAdminLibrary: boolean;
   profileId: string;
   createdAt: string;
 }
@@ -29,6 +33,7 @@ export interface AuthStatusResponse {
   adminConfigured: boolean;
   envAdminOverride: boolean;
   userCount: number;
+  allowRegistration?: boolean;
 }
 
 export interface BookChapter {
@@ -61,6 +66,7 @@ export interface Book {
   addedAt: string;
   updatedAt: string;
   documentHash: string;
+  ownerUserId?: string;
   hasUploadedBinary?: boolean;
   storedFileExt?: string;
 }
@@ -84,7 +90,6 @@ export interface ReadingProgress {
   startedAt?: string;
   lastReadAt?: string;
   finishedAt?: string;
-  koreaderProgress?: string;
   bookmarks: Bookmark[];
 }
 
@@ -92,8 +97,6 @@ export interface Profile {
   id: string;
   name: string;
   avatarColor: string;
-  koreaderUsername: string;
-  koreaderPasswordHash?: string;
   createdAt: string;
   dailyGoalMinutes: number;
 }
@@ -103,6 +106,7 @@ export interface Collection {
   name: string;
   description: string;
   coverUrl?: string;
+  ownerUserId?: string;
   createdAt: string;
 }
 
@@ -118,24 +122,9 @@ export interface FontAsset {
   addedAt: string;
 }
 
-export interface SyncEvent {
-  id: string;
-  source: 'koreader' | 'reader-app' | 'web-reader' | 'opds';
-  profileName: string;
-  bookTitle?: string;
-  documentHash?: string;
-  percentage?: number;
-  action: string;
-  timestamp: string;
-}
-
 export interface ServerConfig {
   libraryTitle: string;
-  autoDiscoveryPort: number;
-  autoDiscoveryEnabled: boolean;
-  opdsEnabled: boolean;
-  koreaderSyncEnabled: boolean;
-  opdsPageSize: number;
+  allowRegistration?: boolean;
 }
 
 export interface LibrarySnapshot {
@@ -144,7 +133,6 @@ export interface LibrarySnapshot {
   collections: Collection[];
   progress: ReadingProgress[];
   fonts: FontAsset[];
-  syncEvents: SyncEvent[];
   serverConfig: ServerConfig;
   users?: UserAccount[];
   adminConfigured?: boolean;
