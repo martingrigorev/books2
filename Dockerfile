@@ -1,22 +1,18 @@
-FROM node:22-alpine AS builder
+FROM node:22-slim AS builder
 WORKDIR /app
 
 COPY . .
 
 # Use prebuilt dist if present (fast, skips vite/rolldown build on NAS CPU).
-# If dist is missing (e.g. fresh git checkout), install deps with Alpine optional fallback, build, and prune devDeps.
+# Builder uses Debian glibc (node:22-slim) matching package-lock.json native bindings for Vite 8 / Rolldown / Tailwind.
 RUN set -e; \
   if [ -f dist/index.html ]; then \
-    echo "Prebuilt dist assets found, installing dependencies..."; \
+    echo "Prebuilt dist assets found, installing production dependencies..."; \
     npm ci --omit=dev --no-audit --no-fund || npm install --omit=dev --no-audit --no-fund; \
   else \
     echo "dist not found, building frontend assets..."; \
-    if ! (npm ci --no-audit --no-fund && npm run build); then \
-      echo "Retrying with clean install and optional native/WASM bindings for Alpine..."; \
-      rm -rf node_modules package-lock.json && \
-      npm install --include=optional --no-audit --no-fund && \
-      (npm run build || (npm install --no-save @rolldown/binding-wasm32-wasi --no-audit --no-fund && npm run build)); \
-    fi; \
+    (npm ci --no-audit --no-fund && npm run build) || \
+      (rm -rf node_modules package-lock.json && npm install --include=optional --no-audit --no-fund && npm run build); \
     npm prune --omit=dev --no-audit --no-fund || true; \
   fi
 
