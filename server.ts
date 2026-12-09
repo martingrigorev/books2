@@ -28,16 +28,21 @@ import {
 } from './server/auth.ts';
 import { parseFb2Buffer, parseMobiBuffer, parsePdfBuffer } from './server/ebookParsers.ts';
 import { buildEpubBuffer, parseEpubBuffer } from './server/epubUtils.ts';
+import { migrateAndOptimizeExistingCovers, optimizeCoverBuffer } from './server/imageOptimizer.ts';
 import { cleanMetadataDescription, cleanSingleLineMetadata } from './server/textUtils.ts';
 import {
+  type CoverKind,
   deleteBookChapters,
+  deleteCoverByUrl,
   deleteUploadedFile,
   getSnapshot,
   getStoragePaths,
   loadBookChapters,
+  readCoverFile,
   readUploadedFile,
   resetSnapshot,
   saveBookChapters,
+  saveCoverFile,
   saveSnapshot,
   saveUploadedFile,
 } from './server/store.ts';
@@ -82,6 +87,14 @@ function canUserAccessCollection(
 
 function resolveBookCoverBuffer(book: Book): Buffer | undefined {
   if (!book.coverUrl) return undefined;
+  if (book.coverUrl.startsWith('/api/covers/books/')) {
+    const file = book.coverUrl.replace('/api/covers/books/', '');
+    return readCoverFile('books', file) || undefined;
+  }
+  if (book.coverUrl.startsWith('/api/covers/collections/')) {
+    const file = book.coverUrl.replace('/api/covers/collections/', '');
+    return readCoverFile('collections', file) || undefined;
+  }
   if (book.coverUrl.startsWith('/api/files/')) {
     const file = book.coverUrl.replace('/api/files/', '');
     return readUploadedFile(file) || undefined;
@@ -499,6 +512,38 @@ async function startServer() {
     res.json({ chapters });
   });
 
+  app.get('/api/covers/:kind/:filename', requireAuth, (req, res) => {
+    const rawKind = req.params.kind;
+    if (rawKind !== 'books' && rawKind !== 'collections') {
+      res.status(404).json({ error: 'Cover category not found' });
+      return;
+    }
+    const kind: CoverKind = rawKind;
+    const safeName = path.basename(req.params.filename);
+    const etag = `"${safeName}"`;
+    if (req.headers['if-none-match'] === etag) {
+      res.status(304).end();
+      return;
+    }
+    const buffer = readCoverFile(kind, safeName);
+    if (!buffer) {
+      res.status(404).json({ error: 'Cover not found' });
+      return;
+    }
+    const ext = path.extname(safeName).toLowerCase();
+    const mimeMap: Record<string, string> = {
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.png': 'image/png',
+      '.webp': 'image/webp',
+      '.gif': 'image/gif',
+    };
+    res.setHeader('Content-Type', mimeMap[ext] || 'image/jpeg');
+    res.setHeader('ETag', etag);
+    res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
+    res.send(buffer);
+  });
+
   app.get('/api/files/:filename', requireAuth, (req, res) => {
     const safeName = path.basename(req.params.filename);
     const buffer = readUploadedFile(safeName);
@@ -522,8 +567,19 @@ async function startServer() {
       '.mobi': 'application/x-mobipocket-ebook',
       '.pdf': 'application/pdf',
     };
+    const isMediaAsset = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.ttf', '.otf', '.woff', '.woff2'].includes(ext);
+    if (isMediaAsset) {
+      const etag = `"${safeName}-${buffer.length}"`;
+      if (req.headers['if-none-match'] === etag) {
+        res.status(304).end();
+        return;
+      }
+      res.setHeader('ETag', etag);
+      res.setHeader('Cache-Control', 'private, max-age=2592000');
+    } else {
+      res.setHeader('Cache-Control', 'private, max-age=86400');
+    }
     res.setHeader('Content-Type', mimeMap[ext] || 'application/octet-stream');
-    res.setHeader('Cache-Control', 'private, max-age=86400');
     res.send(buffer);
   });
 
@@ -560,9 +616,13 @@ async function startServer() {
         const parsed = await parseEpubBuffer(buffer, filename);
         saveUploadedFile(`${id}.epub`, buffer);
         let coverUrl = '';
-        if (parsed.coverBuffer) {
-          const coverFile = saveUploadedFile(`${id}-cover.${parsed.coverExt || 'jpg'}`, parsed.coverBuffer);
-          coverUrl = `/api/files/${coverFile}`;
+        if (parsed.coverBuffer && parsed.coverBuffer.length > 0) {
+          const optimizedCover = await optimizeCoverBuffer(
+            parsed.coverBuffer,
+            'book',
+            parsed.coverExt || 'jpg'
+          );
+          coverUrl = saveCoverFile('books', id, optimizedCover.ext, optimizedCover.buffer).url;
         }
         book = {
           id,
@@ -596,9 +656,13 @@ async function startServer() {
         const ext = lower.endsWith('.fb2.zip') ? 'fb2.zip' : 'fb2';
         saveUploadedFile(`${id}.${ext}`, buffer);
         let coverUrl = '';
-        if (parsed.coverBuffer) {
-          const coverFile = saveUploadedFile(`${id}-cover.${parsed.coverExt || 'jpg'}`, parsed.coverBuffer);
-          coverUrl = `/api/files/${coverFile}`;
+        if (parsed.coverBuffer && parsed.coverBuffer.length > 0) {
+          const optimizedCover = await optimizeCoverBuffer(
+            parsed.coverBuffer,
+            'book',
+            parsed.coverExt || 'jpg'
+          );
+          coverUrl = saveCoverFile('books', id, optimizedCover.ext, optimizedCover.buffer).url;
         }
         book = {
           id,
@@ -632,9 +696,13 @@ async function startServer() {
         const ext = lower.endsWith('.azw') ? 'azw' : lower.endsWith('.prc') ? 'prc' : 'mobi';
         saveUploadedFile(`${id}.${ext}`, buffer);
         let coverUrl = '';
-        if (parsed.coverBuffer) {
-          const coverFile = saveUploadedFile(`${id}-cover.${parsed.coverExt || 'jpg'}`, parsed.coverBuffer);
-          coverUrl = `/api/files/${coverFile}`;
+        if (parsed.coverBuffer && parsed.coverBuffer.length > 0) {
+          const optimizedCover = await optimizeCoverBuffer(
+            parsed.coverBuffer,
+            'book',
+            parsed.coverExt || 'jpg'
+          );
+          coverUrl = saveCoverFile('books', id, optimizedCover.ext, optimizedCover.buffer).url;
         }
         book = {
           id,
@@ -729,7 +797,7 @@ async function startServer() {
     }
   });
 
-  app.patch('/api/books/:id', requireAuth, (req, res) => {
+  app.patch('/api/books/:id', requireAuth, async (req, res) => {
     const authUser = (req as express.Request & { authUser?: UserAccount }).authUser!;
     const snapshot = getSnapshot();
     const index = snapshot.books.findIndex((b) => b.id === req.params.id);
@@ -745,8 +813,14 @@ async function startServer() {
     if (body.coverBase64) {
       const cleanBase64 = body.coverBase64.includes(',') ? body.coverBase64.split(',')[1] : body.coverBase64;
       const coverBuf = Buffer.from(cleanBase64, 'base64');
-      const coverFilename = saveUploadedFile(`${existing.id}-cover-${Date.now()}.jpg`, coverBuf);
-      nextCoverUrl = `/api/files/${coverFilename}`;
+      if (coverBuf.length > 0) {
+        const optimizedCover = await optimizeCoverBuffer(coverBuf, 'book');
+        const saved = saveCoverFile('books', existing.id, optimizedCover.ext, optimizedCover.buffer);
+        if (existing.coverUrl && existing.coverUrl !== saved.url) {
+          deleteCoverByUrl(existing.coverUrl);
+        }
+        nextCoverUrl = saved.url;
+      }
     }
 
     const updated: Book = {
@@ -791,9 +865,7 @@ async function startServer() {
         deleteUploadedFile(`${book.id}.${ext}`);
       });
     }
-    if (book.coverUrl?.startsWith('/api/files/')) {
-      deleteUploadedFile(book.coverUrl.replace('/api/files/', ''));
-    }
+    deleteCoverByUrl(book.coverUrl);
     deleteBookChapters(book.id);
     snapshot.books = snapshot.books.filter((b) => b.id !== req.params.id);
     snapshot.progress = snapshot.progress.filter((p) => p.bookId !== req.params.id);
@@ -1127,8 +1199,12 @@ async function startServer() {
       return;
     }
 
-    const saved = saveUploadedFile(`${snapshot.books[index].id}-cover-${Date.now()}.jpg`, buf);
-    snapshot.books[index].coverUrl = `/api/files/${saved}`;
+    const optimized = await optimizeCoverBuffer(buf, 'book');
+    const saved = saveCoverFile('books', snapshot.books[index].id, optimized.ext, optimized.buffer);
+    if (snapshot.books[index].coverUrl && snapshot.books[index].coverUrl !== saved.url) {
+      deleteCoverByUrl(snapshot.books[index].coverUrl);
+    }
+    snapshot.books[index].coverUrl = saved.url;
     snapshot.books[index].updatedAt = new Date().toISOString();
     saveSnapshot(snapshot);
     res.json({ book: snapshot.books[index] });
@@ -1299,7 +1375,7 @@ async function startServer() {
     return { buffer, ext };
   }
 
-  app.post('/api/collections', requireAuth, (req, res) => {
+  app.post('/api/collections', requireAuth, async (req, res) => {
     const authUser = (req as express.Request & { authUser?: UserAccount }).authUser!;
     const { name, description, coverBase64 } = req.body as Partial<Collection> & {
       coverBase64?: string;
@@ -1316,8 +1392,8 @@ async function startServer() {
         res.status(400).json({ error: 'Invalid collection image format or size (max 8MB PNG/JPG/WEBP)' });
         return;
       }
-      const savedName = saveUploadedFile(`${id}-cover-${Date.now()}.${parsedImg.ext}`, parsedImg.buffer);
-      coverUrl = `/api/files/${savedName}`;
+      const optimized = await optimizeCoverBuffer(parsedImg.buffer, 'collection', parsedImg.ext);
+      coverUrl = saveCoverFile('collections', id, optimized.ext, optimized.buffer).url;
     }
     const snapshot = getSnapshot();
     const collection: Collection = {
@@ -1333,7 +1409,7 @@ async function startServer() {
     res.status(201).json({ collection });
   });
 
-  app.patch('/api/collections/:id', requireAuth, (req, res) => {
+  app.patch('/api/collections/:id', requireAuth, async (req, res) => {
     const authUser = (req as express.Request & { authUser?: UserAccount }).authUser!;
     const snapshot = getSnapshot();
     const idx = snapshot.collections.findIndex((c) => c.id === req.params.id);
@@ -1353,15 +1429,14 @@ async function startServer() {
         res.status(400).json({ error: 'Invalid collection image format or size (max 8MB PNG/JPG/WEBP)' });
         return;
       }
-      if (existing.coverUrl?.startsWith('/api/files/')) {
-        deleteUploadedFile(existing.coverUrl.replace('/api/files/', ''));
+      const optimized = await optimizeCoverBuffer(parsedImg.buffer, 'collection', parsedImg.ext);
+      const saved = saveCoverFile('collections', existing.id, optimized.ext, optimized.buffer);
+      if (existing.coverUrl && existing.coverUrl !== saved.url) {
+        deleteCoverByUrl(existing.coverUrl);
       }
-      const savedName = saveUploadedFile(`${existing.id}-cover-${Date.now()}.${parsedImg.ext}`, parsedImg.buffer);
-      nextCoverUrl = `/api/files/${savedName}`;
+      nextCoverUrl = saved.url;
     } else if (coverUrl === '' || coverUrl === null) {
-      if (existing.coverUrl?.startsWith('/api/files/')) {
-        deleteUploadedFile(existing.coverUrl.replace('/api/files/', ''));
-      }
+      deleteCoverByUrl(existing.coverUrl);
       nextCoverUrl = undefined;
     }
 
@@ -1383,9 +1458,7 @@ async function startServer() {
       res.status(404).json({ error: 'Collection not found' });
       return;
     }
-    if (existing.coverUrl?.startsWith('/api/files/')) {
-      deleteUploadedFile(existing.coverUrl.replace('/api/files/', ''));
-    }
+    deleteCoverByUrl(existing.coverUrl);
     snapshot.collections = snapshot.collections.filter((c) => c.id !== req.params.id);
     snapshot.books = snapshot.books.map((b) => ({
       ...b,
@@ -1518,7 +1591,7 @@ async function startServer() {
         },
       })
     );
-    app.use('/src/assets', express.static(path.resolve(process.cwd(), 'src/assets'), { maxAge: '7d' }));
+    app.use('/src/assets', express.static(path.resolve(process.cwd(), 'src/assets'), { maxAge: '30d' }));
     app.get('*', (_req, res) => {
       res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(distDir, 'index.html'));
@@ -1526,6 +1599,7 @@ async function startServer() {
   }
 
   const storage = getStoragePaths();
+  await migrateAndOptimizeExistingCovers(getSnapshot());
   const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Books Server running on http://0.0.0.0:${PORT} (storage: ${storage.rootDir})`);
   });

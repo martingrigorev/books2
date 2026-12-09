@@ -5,8 +5,8 @@ DATA_DIR="${BOOKS_DATA_DIR:-/book}"
 PUID="${PUID:-1026}"
 PGID="${PGID:-100}"
 
-# Ensure data directory and files storage exist
-mkdir -p "${DATA_DIR}/files"
+# Ensure data directory, files, and covers storage exist
+mkdir -p "${DATA_DIR}/files" "${DATA_DIR}/covers/books" "${DATA_DIR}/covers/collections"
 
 # Configure timezone in container if TZ is set
 if [ -n "${TZ:-}" ] && [ -f "/usr/share/zoneinfo/${TZ}" ]; then

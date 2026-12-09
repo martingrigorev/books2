@@ -20,6 +20,7 @@ import type {
 } from '../types.ts';
 import { getClientAuthToken } from '../utils/authToken.ts';
 import { cleanMetadataText, formatBytes, formatDuration, formatShortDate } from '../utils/format.ts';
+import { optimizeImageDataUrl, optimizeImageFile } from '../utils/imageOptimizer.ts';
 import { BookCover } from './BookCover.tsx';
 
 interface BookDetailModalProps {
@@ -83,16 +84,16 @@ export function BookDetailModal({
 
   const pct = progress?.percentage || 0;
 
-  const handleCoverFile = (file?: File) => {
+  const handleCoverFile = async (file?: File) => {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = String(reader.result || '');
-      setCoverBase64(result);
-      setPreviewCoverUrl(result);
+    try {
+      const optimized = await optimizeImageFile(file, 'book-cover');
+      setCoverBase64(optimized);
+      setPreviewCoverUrl(optimized);
       setPendingRemoteCover(null);
-    };
-    reader.readAsDataURL(file);
+    } catch {
+      // Ignore unreadable image file
+    }
   };
 
   const handleSearchOnline = async () => {
@@ -127,7 +128,7 @@ export function BookDetailModal({
     }
   };
 
-  const handleApplyOnlineResult = (item: InternetMetadataResult) => {
+  const handleApplyOnlineResult = async (item: InternetMetadataResult) => {
     if (item.title) setTitle(cleanMetadataText(item.title));
     if (item.author) setAuthor(cleanMetadataText(item.author));
     if (item.publisher) setPublisher(cleanMetadataText(item.publisher));
@@ -140,10 +141,13 @@ export function BookDetailModal({
     }
     const displayImg = item.previewDataUrl || item.coverUrl;
     if (displayImg) {
-      setPreviewCoverUrl(displayImg);
+      const optimizedFallback = item.previewDataUrl
+        ? await optimizeImageDataUrl(item.previewDataUrl, 'book-cover')
+        : undefined;
+      setPreviewCoverUrl(optimizedFallback || displayImg);
       setPendingRemoteCover({
         url: item.coverUrl,
-        fallbackBase64: item.previewDataUrl,
+        fallbackBase64: optimizedFallback,
       });
       setCoverBase64(undefined);
     }

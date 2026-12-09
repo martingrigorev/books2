@@ -1,8 +1,11 @@
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import type { BookChapter, LibrarySnapshot } from '../src/types.ts';
 import { ensureAdminBootstrap } from './auth.ts';
 import { createInitialSnapshot } from './seedData.ts';
+
+export type CoverKind = 'books' | 'collections';
 
 function resolveBookRootDir(): string {
   const envDir = process.env.BOOKS_DATA_DIR?.trim();
@@ -13,17 +16,23 @@ function resolveBookRootDir(): string {
 
 const BOOK_DIR = resolveBookRootDir();
 const FILES_DIR = path.join(BOOK_DIR, 'files');
+const COVERS_DIR = path.join(BOOK_DIR, 'covers');
+const BOOK_COVERS_DIR = path.join(COVERS_DIR, 'books');
+const COLLECTION_COVERS_DIR = path.join(COVERS_DIR, 'collections');
 const DB_PATH = path.join(BOOK_DIR, 'books-db.json');
 
 let cachedSnapshot: LibrarySnapshot | null = null;
 
 function ensureDirs(): void {
-  if (!fs.existsSync(BOOK_DIR)) {
-    fs.mkdirSync(BOOK_DIR, { recursive: true });
+  for (const dir of [BOOK_DIR, FILES_DIR, COVERS_DIR, BOOK_COVERS_DIR, COLLECTION_COVERS_DIR]) {
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
   }
-  if (!fs.existsSync(FILES_DIR)) {
-    fs.mkdirSync(FILES_DIR, { recursive: true });
-  }
+}
+
+function getCoverDir(kind: CoverKind): string {
+  return kind === 'collections' ? COLLECTION_COVERS_DIR : BOOK_COVERS_DIR;
 }
 
 function resolveConfinedFile(filename: string): string | null {
@@ -36,9 +45,25 @@ function resolveConfinedFile(filename: string): string | null {
   return resolved;
 }
 
-export function getStoragePaths(): { rootDir: string; filesDir: string; dbPath: string } {
+function resolveConfinedCover(kind: CoverKind, filename: string): string | null {
   ensureDirs();
-  return { rootDir: BOOK_DIR, filesDir: FILES_DIR, dbPath: DB_PATH };
+  const targetDir = getCoverDir(kind);
+  const baseName = path.basename(filename);
+  const resolved = path.resolve(targetDir, baseName);
+  if (!resolved.startsWith(targetDir + path.sep)) {
+    return null;
+  }
+  return resolved;
+}
+
+export function getStoragePaths(): {
+  rootDir: string;
+  filesDir: string;
+  coversDir: string;
+  dbPath: string;
+} {
+  ensureDirs();
+  return { rootDir: BOOK_DIR, filesDir: FILES_DIR, coversDir: COVERS_DIR, dbPath: DB_PATH };
 }
 
 export function getFilesDir(): string {
@@ -231,5 +256,59 @@ export function deleteUploadedFile(filename: string): void {
   const fullPath = resolveConfinedFile(filename);
   if (fullPath && fs.existsSync(fullPath)) {
     fs.unlinkSync(fullPath);
+  }
+}
+
+export function listUploadedFilenames(): string[] {
+  ensureDirs();
+  try {
+    return fs.readdirSync(FILES_DIR);
+  } catch {
+    return [];
+  }
+}
+
+export function saveCoverFile(
+  kind: CoverKind,
+  itemId: string,
+  ext: string,
+  buffer: Buffer
+): { filename: string; url: string } {
+  const safeId = path.basename(itemId).replace(/[^a-zA-Z0-9._-]/g, '_');
+  const cleanExt = ext.replace(/[^a-z0-9]/gi, '').toLowerCase() || 'jpg';
+  const hash8 = crypto.createHash('md5').update(buffer).digest('hex').slice(0, 8);
+  const filename = `${safeId}-${hash8}.${cleanExt}`;
+  const fullPath = resolveConfinedCover(kind, filename);
+  if (!fullPath) {
+    throw new Error('Invalid cover file path');
+  }
+  const tmpPath = `${fullPath}.tmp`;
+  fs.writeFileSync(tmpPath, buffer);
+  fs.renameSync(tmpPath, fullPath);
+  return { filename, url: `/api/covers/${kind}/${filename}` };
+}
+
+export function readCoverFile(kind: CoverKind, filename: string): Buffer | null {
+  const fullPath = resolveConfinedCover(kind, filename);
+  if (!fullPath || !fs.existsSync(fullPath)) return null;
+  return fs.readFileSync(fullPath);
+}
+
+export function deleteCoverByUrl(coverUrl?: string): void {
+  if (!coverUrl) return;
+  if (coverUrl.startsWith('/api/covers/books/')) {
+    const file = coverUrl.replace('/api/covers/books/', '');
+    const fullPath = resolveConfinedCover('books', file);
+    if (fullPath && fs.existsSync(fullPath)) fs.unlinkSync(fullPath);
+    return;
+  }
+  if (coverUrl.startsWith('/api/covers/collections/')) {
+    const file = coverUrl.replace('/api/covers/collections/', '');
+    const fullPath = resolveConfinedCover('collections', file);
+    if (fullPath && fs.existsSync(fullPath)) fs.unlinkSync(fullPath);
+    return;
+  }
+  if (coverUrl.startsWith('/api/files/')) {
+    deleteUploadedFile(coverUrl.replace('/api/files/', ''));
   }
 }

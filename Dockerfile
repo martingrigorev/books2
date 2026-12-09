@@ -30,7 +30,8 @@ ENV NODE_ENV=production \
     PGID=100 \
     TZ=Europe/Moscow
 
-RUN apk add --no-cache su-exec tzdata 2>/dev/null || true
+RUN apk add --no-cache su-exec tzdata libwebp-tools 2>/dev/null || \
+    apk add --no-cache su-exec tzdata 2>/dev/null || true
 
 COPY --from=builder /app/package*.json ./
 COPY --from=builder /app/node_modules ./node_modules
@@ -44,7 +45,7 @@ COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
 RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh && \
     chmod +x /usr/local/bin/docker-entrypoint.sh && \
-    mkdir -p /book/files && \
+    mkdir -p /book/files /book/covers/books /book/covers/collections && \
     chmod -R a+rX /app
 
 VOLUME ["/book"]
